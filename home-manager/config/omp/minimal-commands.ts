@@ -28,6 +28,7 @@ const enabledCommands: Record<string, "builtin" | "prompt"> = {
   usage: "builtin",
   stats: "builtin",
   "audit-me": "prompt",
+  "code-review": "prompt",
   "git-ci": "prompt",
   "grill-me": "prompt",
   "manual-review": "prompt",

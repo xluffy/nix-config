@@ -10,20 +10,29 @@
     ".omp/profiles/personal/agent"
     ".omp/profiles/work/agent"
   ];
-  promptNames = [
-    "audit-me"
-    "git-ci"
-    "grill-me"
-    "manual-review"
-    "show-me"
-    "spec-quick"
-    "spec-workflow"
-  ];
-  promptFiles =
-    lib.concatMap (
-      agentDir: map (name: "${agentDir}/prompts/${name}.md") promptNames
+  # OMP prompt name -> pi template file name.
+  # The bundled /review command shadows a template named review, so review.md becomes /code-review.
+  prompts =
+    lib.genAttrs [
+      "audit-me"
+      "git-ci"
+      "grill-me"
+      "manual-review"
+      "show-me"
+      "spec-quick"
+      "spec-workflow"
+    ]
+    lib.id
+    // {code-review = "review";};
+  promptFiles = lib.listToAttrs (lib.concatMap (
+      agentDir:
+        lib.mapAttrsToList (name: file: {
+          name = "${agentDir}/prompts/${name}.md";
+          value.source = ../../config/pi/prompts + "/${file}.md";
+        })
+        prompts
     )
-    agentDirs;
+    agentDirs);
   # OMP appends APPEND_SYSTEM.md from the agent directory to its system prompt.
   appendSystemFiles = map (agentDir: "${agentDir}/APPEND_SYSTEM.md") agentDirs;
   minimalSettings = {
@@ -67,9 +76,7 @@ in {
   home.packages = [pkgs.repo-map];
 
   home.file =
-    lib.genAttrs promptFiles (file: {
-      source = ../../config/pi/prompts + "/${builtins.baseNameOf file}";
-    })
+    promptFiles
     // lib.genAttrs appendSystemFiles (_: {
       source = ../../config/omp/APPEND_SYSTEM.md;
     })

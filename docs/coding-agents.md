@@ -164,15 +164,16 @@ New built-ins, extension commands, and `/skill:<name>` commands remain disabled 
 | Sessions | `/new`, `/clear`, `/resume`, `/session`, `/pin`, `/handoff`, `/export` |
 | Agents | `/todo`, `/jobs` |
 | Diagnostics | `/usage`, `/stats` |
-| Local templates | `/audit-me`, `/git-ci`, `/grill-me`, `/manual-review`, `/show-me`, `/spec-quick`, `/spec-workflow` |
+| Local templates | `/audit-me`, `/code-review`, `/git-ci`, `/grill-me`, `/manual-review`, `/show-me`, `/spec-quick`, `/spec-workflow` |
 
 The allowlist also accepts the aliases `/models`, `/providers`, and `/q`.
 `/handoff` uses OMP's session-handoff command. Built-in `/review` stays disabled.
+OMP runs its bundled `/review` command before it expands templates. Thus `/code-review` runs the pi `review.md` template.
 The pi template files stay unchanged.
 
 Edit `enabledCommands` in `home-manager/config/omp/minimal-commands.ts` to change the allowlist.
 Use `builtin` for OMP commands and `prompt` for local templates.
-For another local template, also add its name to `promptNames` in `home-manager/modules/programs/omp.nix`.
+For another local template, also add its name to `prompts` in `home-manager/modules/programs/omp.nix`.
 Feature flags can still disable the underlying feature.
 
 Completion matches enabled command-name prefixes. Disabled names cannot complete into unrelated enabled commands.

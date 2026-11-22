@@ -9,7 +9,20 @@
     gnumake
     golangci-lint
     govulncheck
-    hugo
+    # taoquangne.com needs Hugo >= 0.169.0 extended (its "latest - 1" policy).
+    # Drop the override when nixpkgs ships hugo >= 0.169.0.
+    # doCheck is off: the upstream test suite is slow and needs network access.
+    (hugo.overrideAttrs (finalAttrs: _old: {
+      version = "0.169.0";
+      src = fetchFromGitHub {
+        owner = "gohugoio";
+        repo = "hugo";
+        tag = "v${finalAttrs.version}";
+        hash = "sha256-7y96YlXPHWJ8MxdJ7L/YWzVNa7D0ahA33Bd8cbdPsVY=";
+      };
+      vendorHash = "sha256-Tjr9P65g4sd/+RklBubYInN7zJm8CJup2pqxABl7sL0=";
+      doCheck = false;
+    }))
     k6
     libjpeg
     libpng

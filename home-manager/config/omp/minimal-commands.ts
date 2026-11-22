@@ -30,6 +30,8 @@ const enabledCommands: Record<string, "builtin" | "prompt"> = {
   "audit-me": "prompt",
   "git-ci": "prompt",
   "grill-me": "prompt",
+  "manual-review": "prompt",
+  "show-me": "prompt",
   "spec-quick": "prompt",
   "spec-workflow": "prompt",
 };

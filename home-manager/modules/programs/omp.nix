@@ -14,6 +14,8 @@
     "audit-me"
     "git-ci"
     "grill-me"
+    "manual-review"
+    "show-me"
     "spec-quick"
     "spec-workflow"
   ];

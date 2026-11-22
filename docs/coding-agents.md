@@ -164,7 +164,7 @@ New built-ins, extension commands, and `/skill:<name>` commands remain disabled 
 | Sessions | `/new`, `/clear`, `/resume`, `/session`, `/pin`, `/handoff`, `/export` |
 | Agents | `/todo`, `/jobs` |
 | Diagnostics | `/usage`, `/stats` |
-| Local templates | `/audit-me`, `/git-ci`, `/grill-me`, `/spec-quick`, `/spec-workflow` |
+| Local templates | `/audit-me`, `/git-ci`, `/grill-me`, `/manual-review`, `/show-me`, `/spec-quick`, `/spec-workflow` |
 
 The allowlist also accepts the aliases `/models`, `/providers`, and `/q`.
 `/handoff` uses OMP's session-handoff command. Built-in `/review` stays disabled.

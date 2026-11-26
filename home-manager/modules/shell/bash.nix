@@ -72,7 +72,7 @@ in {
             source <(helm completion bash)
             source <(kubectl completion bash)
           ''
-          + lib.optionalString pkgs.stdenv.isLinux ''
+          + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             # Start and reuse ssh-agent on Linux/Ubuntu
             if [ -z "$SSH_AUTH_SOCK" ]; then
                 if [ -f "$HOME/.ssh/agent.env" ]; then

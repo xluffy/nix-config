@@ -26,7 +26,7 @@
   caBundle = "${cacert}/etc/ssl/certs/ca-bundle.crt";
 in {
   # Shell tools only. macOS GUI apps use the Keychain, which Apple already patched.
-  home.sessionVariables = lib.mkIf pkgs.stdenv.isDarwin {
+  home.sessionVariables = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     SSL_CERT_FILE = caBundle; # OpenSSL/LibreSSL: openssl, python3 ssl
     NIX_SSL_CERT_FILE = caBundle; # nix-built curl, git, certifi; nix client
     CURL_CA_BUNDLE = caBundle; # /usr/bin/curl and nix curl

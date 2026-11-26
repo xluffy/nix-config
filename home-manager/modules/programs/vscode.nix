@@ -608,7 +608,7 @@
   # Fast key repeat for VSCode so holding h/j/k/l moves continuously.
   # macOS reads these per-app defaults when VSCode starts.
   # KeyRepeat 1 is the fastest value; InitialKeyRepeat 15 is the shortest delay.
-  launchd.agents.vscode-fast-keyrepeat = pkgs.lib.mkIf (hasGUI && pkgs.stdenv.isDarwin) {
+  launchd.agents.vscode-fast-keyrepeat = pkgs.lib.mkIf (hasGUI && pkgs.stdenv.hostPlatform.isDarwin) {
     enable = true;
     config = {
       Label = "vscode-fast-keyrepeat";

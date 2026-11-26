@@ -50,7 +50,7 @@
           email = "quang@2meo.com";
           name = "xluffy";
           signingkey =
-            if pkgs.stdenv.isDarwin
+            if pkgs.stdenv.hostPlatform.isDarwin
             then "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6gzw6c40c8zowzZ6nR8iRwsYy0qg2sNvro09nFtTzF"
             else "${config.custom.ssh.identityFile}.pub";
         };
@@ -91,7 +91,7 @@
             format = "ssh";
           }
           // (
-            if pkgs.stdenv.isDarwin
+            if pkgs.stdenv.hostPlatform.isDarwin
             then {
               ssh = {
                 program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";

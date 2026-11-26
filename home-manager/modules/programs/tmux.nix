@@ -1,6 +1,6 @@
 {pkgs, ...}: let
   prefixKey =
-    if pkgs.stdenv.isDarwin
+    if pkgs.stdenv.hostPlatform.isDarwin
     then "C-a"
     else "C-b";
 in {
@@ -50,7 +50,7 @@ in {
       set -g focus-events on
 
       # The main host is macOS, so keeping tmux on Ubuntu is the simplest approach.
-      ${pkgs.lib.optionalString pkgs.stdenv.isDarwin ''
+      ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
 
         # change status bar color
         set -g status-style fg=white,bg=colour234

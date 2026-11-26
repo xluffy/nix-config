@@ -11,7 +11,7 @@
       mermaid-drawio
       pkgs-unstable.tailscale
     ]
-    ++ (pkgs.lib.optionals pkgs.stdenv.isDarwin [
+    ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs-unstable.betterdisplay
       commander-one
       pkgs-unstable.karabiner-elements

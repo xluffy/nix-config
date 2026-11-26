@@ -6,7 +6,7 @@
 }: let
   cfg = config.custom.ssh;
   identityAgentLine =
-    if pkgs.stdenv.isDarwin
+    if pkgs.stdenv.hostPlatform.isDarwin
     then "IdentityAgent ~/Library/Group\\ Containers/2BUA8C4S2C.com.1password/t/agent.sock"
     else "";
 in {
@@ -14,7 +14,7 @@ in {
     identityFile = lib.mkOption {
       type = lib.types.str;
       default =
-        if pkgs.stdenv.isDarwin
+        if pkgs.stdenv.hostPlatform.isDarwin
         then "~/.ssh/ssh-ed25519:quang@2meo.com.pub"
         else "~/.ssh/id_ed25519";
       description = "Path to SSH private/public key for GitHub.";

@@ -53,7 +53,7 @@
       yq
       zstd
     ]
-    ++ (pkgs.lib.optionals pkgs.stdenv.isDarwin [
+    ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs-unstable.iproute2mac
       reattach-to-user-namespace
     ]);

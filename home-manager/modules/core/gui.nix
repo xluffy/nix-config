@@ -9,6 +9,7 @@
       _1password-gui
       # draw.io CLI needs a display, so install the renderer on GUI hosts only.
       mermaid-drawio
+      pkgs-unstable.bruno
       pkgs-unstable.tailscale
     ]
     ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [

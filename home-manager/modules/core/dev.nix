@@ -32,6 +32,7 @@
     mkcert
     pkg-config
     pkgs-unstable.ansible-lint
+    pkgs-unstable.bruno-cli
     pkgs-unstable.bun
     pkgs-unstable.cursor-cli
     pkgs-unstable.git-xet

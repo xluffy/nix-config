@@ -19,4 +19,10 @@
       flux-markdown
       oh-my-token
     ]));
+
+  # Spotlight does not index symlinks. Copy the apps so Spotlight finds them.
+  targets.darwin = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    linkApps.enable = false;
+    copyApps.enable = true;
+  };
 }

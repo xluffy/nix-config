@@ -2,7 +2,16 @@
   pkgs,
   config,
   ...
-}: {
+}: let
+  email = "quang@2meo.com";
+  darwinSigningKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6gzw6c40c8zowzZ6nR8iRwsYy0qg2sNvro09nFtTzF";
+  allowedSigners = "${config.xdg.configHome}/git/allowed_signers";
+in {
+  # git verifies SSH signatures only against this file; without it, `git log --show-signature` reports no signature.
+  xdg.configFile."git/allowed_signers" = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    text = "${email} ${darwinSigningKey}\n";
+  };
+
   programs = {
     git = {
       enable = true;
@@ -47,11 +56,11 @@
 
       settings = {
         user = {
-          email = "quang@2meo.com";
+          inherit email;
           name = "xluffy";
           signingkey =
             if pkgs.stdenv.hostPlatform.isDarwin
-            then "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6gzw6c40c8zowzZ6nR8iRwsYy0qg2sNvro09nFtTzF"
+            then darwinSigningKey
             else "${config.custom.ssh.identityFile}.pub";
         };
 
@@ -95,6 +104,7 @@
             then {
               ssh = {
                 program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign";
+                allowedSignersFile = allowedSigners;
               };
             }
             else {}

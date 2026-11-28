@@ -7,7 +7,7 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     omp = {
-      url = "github:can1357/oh-my-pi/v19.0.1";
+      url = "github:can1357/oh-my-pi/v19.2.1";
       # Share nixpkgs-unstable with the rest of the config.
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };

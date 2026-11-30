@@ -15,7 +15,6 @@
     ++ (pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
       pkgs-unstable.betterdisplay
       commander-one
-      pkgs-unstable.karabiner-elements
       flux-markdown
       oh-my-token
     ]));

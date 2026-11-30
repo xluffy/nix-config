@@ -14,5 +14,6 @@
     ./claude.nix
     ./neovim.nix
     ./vscode.nix
+    ./karabiner.nix
   ];
 }

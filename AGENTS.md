@@ -25,6 +25,7 @@ Home Manager configuration for macOS (MacBook Pro, aarch64-darwin) and Ubuntu/Ni
 │   └── README.md
 ├── bin/                      # bootstrap.sh, check-eval.sh
 └── docs/                     # macOS.md, ubuntu.md, edge.md, dev-env.md, NixOS.md, pi-deepseek.md, bookmarks.md
+                              # NNN-*.md: 000-* master docs, NNN-spec-* specs (composer input assist), images/NNN-*.png
 ```
 
 ## Key Dependencies (flake inputs)
@@ -91,6 +92,7 @@ Domain-specific knowledge in `home-manager/config/pi/skills/`:
 Minimal custom extensions in `home-manager/config/pi/extensions/`:
 - `company-provider.ts` — Custom model provider
 - `minimal-footer.ts` — Minimal TUI footer
+- `word-autocomplete/` — Ghost-text English word completion from a dictionary (SCOWL + wordfreq) (`/autocomplete`, `just pi-dictionary`)
 
 ### Policy
 

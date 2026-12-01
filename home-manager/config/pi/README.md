@@ -8,7 +8,7 @@ Personal pi coding agent setup. Minimal, intentional, software-engineering focus
 - **Prompts over skills** - Custom prompt templates are the primary interface. Skills are only for narrow, repeatable domain knowledge (nix, bash, laravel).
 - **No internet copy-paste** - Most skills, prompts, and extensions here are hand-written for real workflows. One exception: `pi-usage-widget` is vendored from an upstream MIT project, with license and attribution kept.
 - **Software engineering focus** - Spec-driven development, code review, git workflows. Not a general-purpose chatbot.
-- **Minimal extensions** - Three extensions: a model provider, a footer, and a vendored usage dashboard. No bloat.
+- **Minimal extensions** - Four extensions: a model provider, a footer, a vendored usage dashboard, and word autocomplete. No bloat.
 
 ## Structure
 
@@ -32,7 +32,8 @@ pi/
 ├── extensions/            # Pi extensions
 │   ├── company-provider.ts
 │   ├── minimal-footer.ts
-│   └── pi-usage-widget/   # Vendored usage dashboard (/usage), MIT
+│   ├── pi-usage-widget/   # Vendored usage dashboard (/usage), MIT
+│   └── word-autocomplete/ # Ghost-text word completion (/autocomplete)
 ├── models.json            # Model definitions (deepseek, mimo, claude)
 ├── settings.json          # Pi agent settings
 └── cached-op.sh           # Cached operation helper

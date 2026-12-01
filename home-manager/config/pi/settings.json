@@ -2,8 +2,8 @@
   "packages": [
     "https://github.com/gotgenes/pi-anthropic-auth@v2.0.6"
   ],
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-5.6-terra",
+  "defaultProvider": "deepseek",
+  "defaultModel": "deepseek-v4-flash",
   "defaultThinkingLevel": "high",
   "enabledModels": [
     "deepseek-v4-flash",

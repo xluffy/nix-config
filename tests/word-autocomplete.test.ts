@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { type Corpus, mixCorpus } from "../home-manager/config/pi/extensions/word-autocomplete/dictionary";
 import { injectGhost } from "../home-manager/config/pi/extensions/word-autocomplete/ghost";
 import { type Dictionary, WordModel } from "../home-manager/config/pi/extensions/word-autocomplete/model";
 import { maskNonProse, ProseGate } from "../home-manager/config/pi/extensions/word-autocomplete/prose";
@@ -91,6 +92,28 @@ describe("word model", () => {
 	test("keeps every word reachable after a word whose web followers cover all its share", () => {
 		const m = model({ bigrams: [["use", "the", 1]] });
 		expect(m.complete("please use ", "rec")?.suffix).toBe("eive");
+	});
+});
+
+describe("corpus file", () => {
+	test("adds corpus words and pairs to the base, which stays usable alone", () => {
+		const base: Dictionary = { words: WORDS };
+		const corpus: Corpus = {
+			weight: 0.5,
+			words: [
+				["recipe", 0.6],
+				["rebase", 0.4],
+			],
+			pairs: [["the", "tests", 0.8]],
+		};
+		const mixed = new WordModel(mixCorpus(base, corpus));
+		expect(mixed.complete("", "rec")?.suffix).toBe("ipe");
+		expect(mixed.complete("", "reb")?.suffix).toBe("ase");
+		expect(mixed.complete("run the ", "te")?.suffix).toBe("sts");
+		const plain = new WordModel(base);
+		expect(plain.complete("", "rec")?.suffix).toBe("eive");
+		expect(plain.complete("", "reb")).toBeNull();
+		expect(plain.complete("run the ", "te")?.suffix).toBe("st");
 	});
 });
 

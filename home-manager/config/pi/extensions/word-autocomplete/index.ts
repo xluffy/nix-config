@@ -12,11 +12,11 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { CustomEditor, type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { getKeybindings, renderFakeCursor, visibleWidth } from "@earendil-works/pi-tui";
+import { corpusPath, loadCorpus, loadDictionary, mixCorpus } from "./dictionary.ts";
 import { injectGhost } from "./ghost.ts";
-import { type Dictionary, MIN_PREFIX, WordModel } from "./model.ts";
+import { MIN_PREFIX, WordModel } from "./model.ts";
 import { ProseGate } from "./prose.ts";
 import { WordProvider } from "./provider.ts";
 
@@ -44,6 +44,8 @@ interface State {
 	startup?: Promise<void>;
 	/** Why the dictionary did not load. */
 	error?: string;
+	/** Set when a corpus file exists, with the error when it did not load. */
+	corpus?: { error?: string };
 }
 
 const KEY = Symbol.for("pi.word-autocomplete");
@@ -126,23 +128,6 @@ class WordEditor extends CustomEditor {
 	}
 }
 
-/** Loads the base dictionary and the bigrams next to this file. */
-async function loadDictionary(): Promise<Dictionary> {
-	const rows = async (name: string) =>
-		gunzipSync(await fs.readFile(path.join(HERE, name)))
-			.toString("utf8")
-			.split("\n")
-			.filter(Boolean)
-			.map(row => row.split("\t"));
-	const words: [string, number][] = (await rows("dictionary.tsv.gz")).map(([w, count]) => [w, Number(count)]);
-	const bigrams: [string, string, number][] = (await rows("bigrams.tsv.gz")).map(([v, w, count]) => [
-		v,
-		w,
-		Number(count),
-	]);
-	return { words, bigrams };
-}
-
 async function start(s: State): Promise<void> {
 	try {
 		const config = JSON.parse(await fs.readFile(configFile(), "utf8")) as { enabled?: boolean };
@@ -152,7 +137,14 @@ async function start(s: State): Promise<void> {
 	}
 	// Spec 004 kept data from the prompts in this file. This engine writes no such file.
 	await fs.rm(path.join(path.dirname(configFile()), "ngram.json.gz"), { force: true }).catch(() => undefined);
-	s.model = new WordModel(await loadDictionary());
+	const base = await loadDictionary(HERE);
+	const corpus = await loadCorpus(corpusPath(getAgentDir())).catch((error: unknown) => {
+		// A broken corpus file never turns off the base dictionary.
+		s.corpus = { error: error instanceof Error ? error.message : String(error) };
+		return null;
+	});
+	if (corpus) s.corpus = {};
+	s.model = new WordModel(corpus ? mixCorpus(base, corpus) : base);
 	s.provider.reset();
 }
 
@@ -193,8 +185,10 @@ export default function (pi: ExtensionAPI) {
 				await fs.mkdir(path.dirname(configFile()), { recursive: true });
 				await fs.writeFile(configFile(), JSON.stringify({ enabled: s.enabled }));
 			}
-			const model = s.model ? `${s.model.size} words` : s.error ? `dictionary error: ${s.error}` : "loading";
-			ctx.ui.notify(`Word autocomplete: ${s.enabled ? "on" : "off"} (${model})`, s.error ? "warning" : "info");
+			const corpus = s.corpus ? (s.corpus.error ? `, corpus error: ${s.corpus.error}` : ", with corpus") : "";
+			const model = s.model ? `${s.model.size} words${corpus}` : s.error ? `dictionary error: ${s.error}` : "loading";
+			const warning = s.error !== undefined || s.corpus?.error !== undefined;
+			ctx.ui.notify(`Word autocomplete: ${s.enabled ? "on" : "off"} (${model})`, warning ? "warning" : "info");
 		},
 	});
 }

@@ -1,24 +1,17 @@
 {
-  "packages": [
-    "https://github.com/gotgenes/pi-anthropic-auth@v3.7.0"
-  ],
+  "packages": ["https://github.com/gotgenes/pi-anthropic-auth@v3.7.0"],
   "defaultProvider": "deepseek",
   "defaultModel": "deepseek-v4-flash",
   "defaultThinkingLevel": "high",
   "enabledModels": [
     "deepseek-v4-flash",
     "deepseek-v4-pro",
-    "claude-sonnet-4-6",
-    "claude-opus-4-6",
-    "claude-opus-4-7",
     "claude-opus-4-8",
     "claude-opus-5",
     "claude-opus-5-5",
     "claude-sonnet-5-5",
     "claude-haiku-5-5",
-    "gpt-5.6-terra",
-    "gpt-5.6-sol",
-    "gpt-5.6-luna"
+    "gpt-5.6-sol"
   ],
   "quietStartup": true,
   "theme": "dark",

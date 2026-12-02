@@ -20,6 +20,10 @@ _: {
       source = ../../config/pi/extensions/pi-usage-widget;
       recursive = true;
     };
+    ".pi/agent/extensions/word-autocomplete" = {
+      source = ../../config/pi/extensions/word-autocomplete;
+      recursive = true;
+    };
     ".pi/agent/APPEND_SYSTEM.md".source = ../../config/pi/APPEND_SYSTEM.md;
     ".pi/agent/README.md".source = ../../config/pi/README.md;
     ".pi/agent/prompts/audit-me.md".source = ../../config/pi/prompts/audit-me.md;

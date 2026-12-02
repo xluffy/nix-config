@@ -1,0 +1,50 @@
+# Placeholder corpus file for pi word autocomplete. It has no sources. Copy it
+# to a file outside git, add your sources, and build the extra corpus file:
+#
+#   just pi-corpus ~/path/to/corpus.toml
+#
+# The build writes ~/.pi/agent/word-autocomplete/corpus.tsv.gz, outside git.
+# The extension loads the base files (dictionary.tsv.gz, bigrams.tsv.gz) and
+# adds this file when it exists. The base files do not change. Delete the
+# file to go back to the base only.
+#
+# The build counts the SCOWL words in the prose of each source. Only the counts
+# go into corpus.tsv.gz, never the text.
+#
+# Each source needs a group and one of:
+#   git = URL, rev = commit   sparse checkout of the include directories
+#   path = directory          relative to the corpus file; "~" is your home
+#   url = web page            HTML page or raw Markdown, downloaded once
+# include = glob patterns for git and path sources (default ["**/*.md"]).
+#
+# [[source]]
+# group = "infra"
+# name = "Kubernetes docs"
+# git = "https://github.com/kubernetes/website"
+# rev = "<commit>"
+# include = ["content/en/docs/**/*.md"]
+#
+# [[source]]
+# group = "mine"
+# name = "Notes"
+# path = "~/notes"
+# include = ["**/*.md"]
+#
+# [[source]]
+# group = "technical"
+# name = "Example post"
+# url = "https://example.com/post.html"
+
+[settings]
+# The share of the corpus when the extension adds it to the base, from 0 to 1.
+corpus_weight = 0.3
+# Drop a corpus word pair with a weighted count below this value.
+min_pair = 3
+# P(w | v) = c(v w) / (c(v) + pair_floor). A rare previous word gets little pair mass.
+pair_floor = 10
+
+[groups]
+# Each count of a group is multiplied by its weight. 0 turns a group off.
+infra = 1
+technical = 1
+mine = 5

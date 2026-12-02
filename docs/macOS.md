@@ -173,7 +173,7 @@ On macOS, SSH and Git use the 1Password SSH agent. Home Manager installs 1Passwo
 bash ~/code/me/nix-config/bin/bootstrap.sh
 ```
 
-The script sets the Finder, screenshot, and key repeat settings.
+The script sets the Finder, screenshot, and key repeat settings. It also sets `CMD + Space` to open Tinycast. Run `just switch` before the script, because Home Manager installs Tinycast.
 
 ### 12. Apply changes later
 
@@ -223,7 +223,7 @@ The following manual System Preferences settings must be configured through the 
   - Move left a space -> Disable
   - Move right a space -> Disable
 - Press FN to -> "Do Nothing"
-- Keyboard Shortcuts -> Spotlight -> Disable `CMD + Space` (we will use Raycast instead)
+- Keyboard Shortcuts -> Spotlight: `bin/bootstrap.sh` disables `CMD + Space` and sets `CMD + Space` to open Tinycast. Home Manager installs Tinycast.
 - Input Sources -> Disable all except English layout
 
 ### Mission Control

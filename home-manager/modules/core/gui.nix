@@ -17,6 +17,7 @@
       commander-one
       flux-markdown
       oh-my-token
+      tinycast
     ]));
 
   # Spotlight does not index symlinks. Copy the apps so Spotlight finds them.

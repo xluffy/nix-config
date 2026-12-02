@@ -4,14 +4,7 @@
   "defaultModel": "deepseek-v4-flash",
   "defaultThinkingLevel": "high",
   "enabledModels": [
-    "deepseek-v4-flash",
-    "deepseek-v4-pro",
-    "claude-opus-4-8",
-    "claude-opus-5",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
-    "claude-haiku-5-5",
-    "gpt-5.6-sol"
+    "*/{deepseek-v4-flash,deepseek-v4-pro,claude-opus-4-8,claude-opus-5,claude-opus-5-5,claude-sonnet-5-5,claude-haiku-5-5,gpt-5.6-sol}"
   ],
   "quietStartup": true,
   "theme": "dark",
@@ -26,6 +19,6 @@
     "maxRetries": 3
   },
   "warnings": {
-    "anthropicExtraUsage": true
+    "anthropicExtraUsage": false
   }
 }

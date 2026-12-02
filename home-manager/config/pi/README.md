@@ -48,6 +48,8 @@ Each profile has its own agent directory. Thus each profile keeps its own Anthro
 
 Home Manager links the same files from this directory into both agent directories. `cached-op.sh` is shared, so Home Manager links it one time to `~/.pi/cached-op.sh`. Run `/login anthropic` one time in each profile. The footer shows the profile and the email of the active Anthropic login.
 
+`settings.json` puts all `enabledModels` into one glob pattern. Pi shows a warning for each pattern that matches no model with credentials. A profile without a Claude or Codex login gets one warning for each of those models. The DeepSeek models always have credentials, so the one pattern always matches. Pi then shows no warning. Pi also shows no warning for a misspelled model ID.
+
 ### Migrate from `~/.pi/agent`
 
 Older setups keep all pi data in `~/.pi/agent`. Do these steps one time on each host:

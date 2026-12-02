@@ -1,6 +1,6 @@
 {
   "packages": [
-    "https://github.com/gotgenes/pi-anthropic-auth@v2.0.6"
+    "https://github.com/gotgenes/pi-anthropic-auth@v3.7.0"
   ],
   "defaultProvider": "deepseek",
   "defaultModel": "deepseek-v4-flash",

@@ -105,7 +105,7 @@ pi() {
   else
     printf "\033[1;32m"
     printf "╔══════════════════════════════════════╗\n"
-    printf "║  PERSONAL — DeepSeekV4 / XiaoMiPro   ║\n"
+    printf "║        PERSONAL — DeepSeekV4         ║\n"
     printf "╚══════════════════════════════════════╝\n"
     printf "\033[0m\n"
     command pi "$@"

@@ -1,22 +1,18 @@
 /**
  * Colorful footer
  *
- * Left:  ~/project git:branch± | provider/model (thinking) | ↑1.2k ↓340 R5.1k W2.0k | $0.03
+ * Left:  ~/project git:branch± | ● profile:work · me@company.com · Claude Opus 5.5 (high) | ↑1.2k ↓340 R5.1k W2.0k | $0.03
  * Right: [####.........] 40% (128K)
+ *
+ * The pi shell function sets PI_PROFILE and gives each profile its own agent directory,
+ * so each profile has its own Anthropic login. The email belongs to that login.
  */
 
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 type Rgb = { r: number; g: number; b: number };
-
-const PROVIDER_COLORS: Record<string, Rgb> = {
-  anthropic: { r: 191, g: 90, b: 242 },
-  openai: { r: 52, g: 199, b: 89 },
-  google: { r: 66, g: 133, b: 244 },
-  openrouter: { r: 255, g: 159, b: 10 },
-};
 
 const CTX_STOPS: Rgb[] = [
   { r: 52, g: 199, b: 89 },
@@ -24,6 +20,9 @@ const CTX_STOPS: Rgb[] = [
   { r: 255, g: 159, b: 10 },
   { r: 255, g: 69, b: 58 },
 ];
+
+// Claude Code's account endpoint: answers an Anthropic OAuth token with its account.
+const ANTHROPIC_PROFILE_URL = "https://api.anthropic.com/api/oauth/profile";
 
 const rgb = (t: string, { r, g, b }: Rgb) => `\x1b[38;2;${r};${g};${b}m${t}\x1b[39m`;
 
@@ -56,32 +55,74 @@ function shortenCwd(cwd: string): string {
   return p;
 }
 
+/** Email of the Anthropic OAuth login; undefined for an API key, no login, or a failed request. Never rejects. */
+async function anthropicEmail(ctx: ExtensionContext): Promise<string | undefined> {
+  try {
+    const token = await ctx.modelRegistry.getApiKeyForProvider("anthropic");
+    if (!token?.startsWith("sk-ant-oat")) return undefined;
+    const res = await fetch(ANTHROPIC_PROFILE_URL, {
+      headers: { Authorization: `Bearer ${token}`, "anthropic-beta": "oauth-2025-04-20" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return undefined;
+    const body = (await res.json()) as { account?: { email?: unknown } };
+    return typeof body.account?.email === "string" ? body.account.email : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function (pi: ExtensionAPI) {
+  const profile = process.env.PI_PROFILE ?? "default";
   let thinking = "off";
   let dirty = false;
+  let email: string | undefined;
+  let lookingUp = false;
+  let requestRender = () => {};
+
+  // Look up only while an Anthropic model is active, and keep trying until an email is found.
+  // Thus a /login during the session shows its email at the next model select or turn.
+  const loadEmail = (provider: string | undefined, ctx: ExtensionContext) => {
+    if (provider !== "anthropic" || email || lookingUp) return;
+    lookingUp = true;
+    void anthropicEmail(ctx).then((e) => {
+      email = e;
+      lookingUp = false;
+      requestRender();
+    });
+  };
 
   pi.on("thinking_level_select", async (e) => { thinking = e.level; });
 
-  pi.on("turn_end", async () => {
+  pi.on("model_select", async (e, ctx) => loadEmail(e.model.provider, ctx));
+
+  pi.on("turn_end", async (_e, ctx) => {
+    loadEmail(ctx.model?.provider, ctx);
     const r = await pi.exec("git", ["status", "--porcelain"], { cwd: pi.cwd }).catch(() => null);
     dirty = (r?.stdout.trim().length ?? 0) > 0;
   });
 
   pi.on("session_start", async (_e, ctx) => {
     thinking = pi.getThinkingLevel();
+    email = undefined;
+    loadEmail(ctx.model?.provider, ctx);
     const r = await pi.exec("git", ["status", "--porcelain"], { cwd: pi.cwd }).catch(() => null);
     dirty = (r?.stdout.trim().length ?? 0) > 0;
 
     ctx.ui.setFooter((tui, theme, footerData) => {
       const unsub = footerData.onBranchChange(() => tui.requestRender());
+      requestRender = () => tui.requestRender();
 
       return {
-        dispose: unsub,
+        dispose() {
+          unsub();
+          requestRender = () => {};
+        },
         invalidate() {},
         render(width: number): string[] {
           const sep = theme.fg("dim", " | ");
 
-          // -- Left: path + git + model + tokens + cost --
+          // -- Left: path + git + profile/account/model + tokens + cost --
           const cwd = shortenCwd(ctx.cwd);
           const slash = cwd.lastIndexOf("/");
           const pathStr = slash >= 0
@@ -94,13 +135,12 @@ export default function (pi: ExtensionAPI) {
             : "";
 
           const model = ctx.model;
-          const provider = (model as any)?.provider ?? "";
-          const provColor = PROVIDER_COLORS[provider.toLowerCase()];
-          const modelStr = provider && !model?.id?.includes("/")
-            ? (provColor ? rgb(provider, provColor) : theme.fg("muted", provider))
-              + theme.fg("dim", "/") + theme.fg("accent", model?.id ?? "")
-            : theme.fg("accent", model?.id ?? "none");
-          const thinkStr = thinking !== "off" ? theme.fg("muted", ` (${thinking})`) : "";
+          const account = model?.provider === "anthropic" ? email : undefined;
+          const modelLabel = model ? `${model.name}${thinking !== "off" ? ` (${thinking})` : ""}` : "none";
+          const profileStr = theme.bold(theme.fg(
+            profile === "work" ? "warning" : "success",
+            [`● profile:${profile}`, account, modelLabel].filter(Boolean).join(" · "),
+          ));
 
           // -- Token stats --
           const fmt = (n: number) => (n < 1000 ? `${n}` : `${(n / 1000).toFixed(1)}k`);
@@ -125,7 +165,7 @@ export default function (pi: ExtensionAPI) {
 
           const costStr = theme.fg("warning", cost < 0.01 ? `$${cost.toFixed(4)}` : `$${cost.toFixed(2)}`);
 
-          const left = [pathStr, branchStr, modelStr + thinkStr, tokStr, costStr].filter(Boolean).join(sep);
+          const left = [pathStr, branchStr, profileStr, tokStr, costStr].filter(Boolean).join(sep);
 
           // -- Right: context bar --
           const usage = ctx.getContextUsage();

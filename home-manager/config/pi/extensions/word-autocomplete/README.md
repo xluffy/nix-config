@@ -23,7 +23,7 @@ The extension does not learn from your prompts. It writes nothing about your pro
 | Space after Tab                           | The provisional space absorbs it.                                                                             |
 | `- . , ; : ! ? ) ] }` after Tab           | The character replaces the provisional space.                                                                 |
 | `/autocomplete`                           | Show the status, the dictionary size, and the corpus file. If a file did not load, show the error.            |
-| `/autocomplete on` or `/autocomplete off` | Turn the ghost text on or off. The extension keeps the choice in `~/.pi/agent/word-autocomplete/config.json`. |
+| `/autocomplete on` or `/autocomplete off` | Turn the ghost text on or off. The extension keeps the choice in `word-autocomplete/config.json` in the agent directory of the profile. |
 
 The ghost text shows only for prose words at the end of a line, after 2 or more letters. It does not show in code spans, code blocks, tags, paths, identifiers, words with digits, camelCase words, slash commands, or `!` shell commands.
 
@@ -36,7 +36,7 @@ The extension loads two kinds of word data when Pi starts:
 | Data                     | Files                                 | Location                         | In git |
 | ------------------------ | ------------------------------------- | -------------------------------- | ------ |
 | Base dictionary (always) | `dictionary.tsv.gz`, `bigrams.tsv.gz` | This directory                   | Yes    |
-| Corpus file (optional)   | `corpus.tsv.gz`                       | `~/.pi/agent/word-autocomplete/` | No     |
+| Corpus file (optional)   | `corpus.tsv.gz`                       | `word-autocomplete/` in the agent directory of the profile | No     |
 
 The base dictionary has approximately 105,000 American English words with frequencies, and word pairs to rank words by the previous word. It comes from these sources:
 
@@ -70,7 +70,7 @@ The build counts only SCOWL words in prose, so a ghost text keeps a correct spel
    Without drafts, the preview uses its sample drafts. To use your drafts, add them at the end, for example `"fix the bu" "write a spec do"`.
 
 4. Change `corpus_weight` or a group weight in your corpus file. Then do steps 2 and 3 again.
-5. When the test file gives better ghost text, run the command of step 2 without `--out`. It writes `~/.pi/agent/word-autocomplete/corpus.tsv.gz`.
+5. When the test file gives better ghost text, run the command of step 2 without `--out`. It writes `~/.pi/profiles/personal/agent/word-autocomplete/corpus.tsv.gz`. To write into another profile, set `PI_CODING_AGENT_DIR`.
 6. Run `/reload` in Pi. Then `/autocomplete` shows "with corpus".
 
 Notes:

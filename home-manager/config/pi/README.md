@@ -39,6 +39,46 @@ pi/
 └── cached-op.sh           # Cached operation helper
 ```
 
+## Profiles
+
+Each profile has its own agent directory. Thus each profile keeps its own Anthropic login (`auth.json`) and its own sessions.
+
+- `personal`: `~/.pi/profiles/personal/agent`. The `pi` shell function uses it outside `~/code/work`.
+- `work`: `~/.pi/profiles/work/agent`. The `pi` shell function uses it in `~/code/work`.
+
+Home Manager links the same files from this directory into both agent directories. `cached-op.sh` is shared, so Home Manager links it one time to `~/.pi/cached-op.sh`. Run `/login anthropic` one time in each profile. The footer shows the profile and the email of the active Anthropic login.
+
+### Migrate from `~/.pi/agent`
+
+Older setups keep all pi data in `~/.pi/agent`. Do these steps one time on each host:
+
+1. Stop all pi sessions.
+2. Run `just switch`.
+3. Move the data. Sessions from `~/code/work` go to the work profile. All other data goes to the personal profile:
+
+   ```bash
+   old=~/.pi/agent
+   personal=~/.pi/profiles/personal/agent
+   work=~/.pi/profiles/work/agent
+   mkdir -p "$personal/sessions" "$work/sessions"
+   for d in "$old/sessions/-${HOME//\//-}-code-work"{--,-*}; do
+     [ -e "$d" ] && mv -n "$d" "$work/sessions/"
+   done
+   for d in "$old"/sessions/*; do
+     [ -e "$d" ] && mv -n "$d" "$personal/sessions/"
+   done
+   for f in auth.json config git litellm-models.json models-store.json npm tmp trust.json word-autocomplete; do
+     [ -e "$old/$f" ] && mv -n "$old/$f" "$personal/"
+   done
+   for f in models-store.json trust.json word-autocomplete; do
+     [ -e "$personal/$f" ] && cp -Rn "$personal/$f" "$work/"
+   done
+   find "$old" -name .DS_Store -delete
+   find "$old" -depth -type d -empty -delete
+   ```
+
+4. Run `pi` in `~/code/work`. Then run `/login anthropic` with the company account.
+
 ## Rules
 
 1. No new skill unless it solves a **recurring, narrow, well-defined** problem.

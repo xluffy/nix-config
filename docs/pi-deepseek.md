@@ -51,7 +51,7 @@ If you use 1Password to manage secrets, use the `cached-op.sh` wrapper to avoid 
 1. **Update your `models.json`**:
 
    ```json
-   "apiKey": "!~/.pi/agent/cached-op.sh 'op://private/deepseek-api-key/credential' 4"
+   "apiKey": "!~/.pi/cached-op.sh 'op://private/deepseek-api-key/credential' 4"
    ```
    This caches the key for 4 hours (configurable). Subsequent calls within the TTL use the cache.
 
@@ -70,7 +70,7 @@ For headless Ubuntu servers or environments where the 1Password CLI is not avail
 2. **Update your `models.json`**:
 
    ```json
-   "apiKey": "!~/.pi/agent/cached-op.sh --file ~/.cache/pi-op/deepseek.key 4"
+   "apiKey": "!~/.pi/cached-op.sh --file ~/.cache/pi-op/deepseek.key 4"
    ```
 
    The script reads the key from the file and caches it in memory for the TTL duration, just like the 1Password mode.
@@ -81,7 +81,7 @@ For headless Ubuntu servers or environments where the 1Password CLI is not avail
 
 `pi` can separate your models/providers structure from your secrets using a local, un-tracked `auth.json` file.
 
-1. **Create a local `auth.json`** at `~/.pi/agent/auth.json`:
+1. **Create a local `auth.json`** at `~/.pi/profiles/personal/agent/auth.json`:
    ```json
    {
      "deepseek": {

@@ -101,14 +101,15 @@ pi() {
     printf "║      WORK MODE — Claude Opus         ║\n"
     printf "╚══════════════════════════════════════╝\n"
     printf "\033[0m\n"
-    command pi --provider anthropic --model "claude-opus-5-5" "$@"
+    PI_PROFILE=work PI_CODING_AGENT_DIR="$HOME/.pi/profiles/work/agent" \
+      command pi --provider anthropic --model "claude-opus-5-5" "$@"
   else
     printf "\033[1;32m"
     printf "╔══════════════════════════════════════╗\n"
     printf "║        PERSONAL — DeepSeekV4         ║\n"
     printf "╚══════════════════════════════════════╝\n"
     printf "\033[0m\n"
-    command pi "$@"
+    PI_PROFILE=personal PI_CODING_AGENT_DIR="$HOME/.pi/profiles/personal/agent" command pi "$@"
   fi
 }
 

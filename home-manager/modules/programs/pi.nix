@@ -1,38 +1,54 @@
-_: {
-  home.file = {
-    ".pi/agent/settings.json".source = ../../config/pi/settings.json;
-    ".pi/agent/models.json".source = ../../config/pi/models.json;
-    ".pi/agent/cached-op.sh" = {
-      source = ../../config/pi/cached-op.sh;
-      executable = true;
-    };
-    ".pi/agent/skills/bash-scripting/SKILL.md".source = ../../config/pi/skills/bash-scripting/SKILL.md;
-    ".pi/agent/skills/laravel-helper/SKILL.md".source = ../../config/pi/skills/laravel-helper/SKILL.md;
-    ".pi/agent/skills/nix-config-helper/SKILL.md".source = ../../config/pi/skills/nix-config-helper/SKILL.md;
-    ".pi/agent/skills/nix-helper/SKILL.md".source = ../../config/pi/skills/nix-helper/SKILL.md;
-    ".pi/agent/skills/laravel-best-practices" = {
-      source = ../../config/pi/skills/laravel-best-practices;
+{lib, ...}: let
+  # Each profile has its own agent directory, so each keeps its own auth.json and sessions.
+  # The pi function in shell/function.sh selects the directory with PI_CODING_AGENT_DIR.
+  agentDirs = [
+    ".pi/profiles/personal/agent"
+    ".pi/profiles/work/agent"
+  ];
+  src = ../../config/pi;
+  agentFiles =
+    lib.genAttrs [
+      "settings.json"
+      "models.json"
+      "APPEND_SYSTEM.md"
+      "README.md"
+      "skills/bash-scripting/SKILL.md"
+      "skills/laravel-helper/SKILL.md"
+      "skills/nix-config-helper/SKILL.md"
+      "skills/nix-helper/SKILL.md"
+      "extensions/company-provider.ts"
+      "extensions/minimal-footer.ts"
+      "prompts/audit-me.md"
+      "prompts/review.md"
+      "prompts/git-ci.md"
+      "prompts/spec-workflow.md"
+      "prompts/spec-quick.md"
+      "prompts/grill-me.md"
+      "prompts/handoff.md"
+      "prompts/show-me.md"
+    ] (file: {source = src + "/${file}";})
+    // lib.genAttrs [
+      "skills/laravel-best-practices"
+      "extensions/pi-usage-widget"
+      "extensions/word-autocomplete"
+    ] (dir: {
+      source = src + "/${dir}";
       recursive = true;
+    });
+in {
+  home.file =
+    lib.listToAttrs (lib.concatMap (agentDir:
+      lib.mapAttrsToList (name: value: {
+        name = "${agentDir}/${name}";
+        inherit value;
+      })
+      agentFiles)
+    agentDirs)
+    // {
+      # Shared by both profiles (models.json apiKey commands) and the opencode wrapper.
+      ".pi/cached-op.sh" = {
+        source = src + "/cached-op.sh";
+        executable = true;
+      };
     };
-    ".pi/agent/extensions/company-provider.ts".source = ../../config/pi/extensions/company-provider.ts;
-    ".pi/agent/extensions/minimal-footer.ts".source = ../../config/pi/extensions/minimal-footer.ts;
-    ".pi/agent/extensions/pi-usage-widget" = {
-      source = ../../config/pi/extensions/pi-usage-widget;
-      recursive = true;
-    };
-    ".pi/agent/extensions/word-autocomplete" = {
-      source = ../../config/pi/extensions/word-autocomplete;
-      recursive = true;
-    };
-    ".pi/agent/APPEND_SYSTEM.md".source = ../../config/pi/APPEND_SYSTEM.md;
-    ".pi/agent/README.md".source = ../../config/pi/README.md;
-    ".pi/agent/prompts/audit-me.md".source = ../../config/pi/prompts/audit-me.md;
-    ".pi/agent/prompts/review.md".source = ../../config/pi/prompts/review.md;
-    ".pi/agent/prompts/git-ci.md".source = ../../config/pi/prompts/git-ci.md;
-    ".pi/agent/prompts/spec-workflow.md".source = ../../config/pi/prompts/spec-workflow.md;
-    ".pi/agent/prompts/spec-quick.md".source = ../../config/pi/prompts/spec-quick.md;
-    ".pi/agent/prompts/grill-me.md".source = ../../config/pi/prompts/grill-me.md;
-    ".pi/agent/prompts/handoff.md".source = ../../config/pi/prompts/handoff.md;
-    ".pi/agent/prompts/show-me.md".source = ../../config/pi/prompts/show-me.md;
-  };
 }

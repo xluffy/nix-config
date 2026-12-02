@@ -8,7 +8,7 @@
   opencode-wrapped = pkgs.writeShellScriptBin "opencode" ''
     set -euo pipefail
 
-    CACHED_OP="${homeDir}/.pi/agent/cached-op.sh"
+    CACHED_OP="${homeDir}/.pi/cached-op.sh"
     WORK_DIR="${homeDir}/code/work"
 
     # ============================================================

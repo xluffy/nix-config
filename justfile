@@ -110,11 +110,12 @@ update:
   nix flake update llm-agents
 
 # Build the extra corpus file of pi word autocomplete from your corpus.toml, outside git.
+# The file goes to the personal pi profile unless PI_CODING_AGENT_DIR is set.
 [positional-arguments]
 pi-corpus *args:
-  home-manager/config/pi/extensions/word-autocomplete/build-dictionary.py corpus "$@"
+  PI_CODING_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/profiles/personal/agent}" home-manager/config/pi/extensions/word-autocomplete/build-dictionary.py corpus "$@"
 
 # Show the ghost text of sample drafts: the base, and the base plus a corpus file.
 [positional-arguments]
 pi-dictionary-preview *args:
-  bun home-manager/config/pi/extensions/word-autocomplete/preview.ts "$@"
+  PI_CODING_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/profiles/personal/agent}" bun home-manager/config/pi/extensions/word-autocomplete/preview.ts "$@"

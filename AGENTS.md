@@ -67,9 +67,22 @@ Managed via `home-manager/modules/programs/pi.nix` and `home-manager/config/pi/`
 - `APPEND_SYSTEM.md` — system-level policy appended to every pi session (no em dashes, minimize semicolons)
 - `cached-op.sh` — cached operation helper
 
+### Profiles
+
+Each pi profile has its own agent directory. Each directory keeps its own `auth.json` and sessions. HM links the same config files into both directories.
+
+|Profile|Agent directory|Paths|
+|---|---|---|
+|personal|`~/.pi/profiles/personal/agent`|All paths except `~/code/work`|
+|work|`~/.pi/profiles/work/agent`|`~/code/work`|
+
+The `pi` function in `shell/function.sh` sets `PI_PROFILE` and `PI_CODING_AGENT_DIR`. Run `/login anthropic` one time in each profile. `minimal-footer.ts` shows the profile and the email of the Anthropic login.
+
+`cached-op.sh` is shared. HM links it to `~/.pi/cached-op.sh`.
+
 ### Prompt Templates
 
-Live in `home-manager/config/pi/prompts/` (symlinked to `~/.pi/agent/prompts/` by HM):
+Live in `home-manager/config/pi/prompts/` (HM links them into the `prompts/` directory of each profile):
 - `spec-workflow.md` — Full spec → plan → phased execution → pair review
 - `spec-quick.md` — Lightweight spec for small changes
 - `review.md` — Code review against specs and best practices

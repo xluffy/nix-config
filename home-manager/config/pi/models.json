@@ -3,7 +3,7 @@
     "mimo": {
       "baseUrl": "https://api.xiaomimimo.com/v1",
       "api": "openai-completions",
-      "apiKey": "!~/.pi/agent/cached-op.sh 'op://Private/china-ai-api-key/xiaomi-api-key'",
+      "apiKey": "!~/.pi/cached-op.sh 'op://Private/china-ai-api-key/xiaomi-api-key'",
       "models": [
         {
           "id": "mimo-v2.5-pro",
@@ -44,7 +44,7 @@
     "deepseek": {
       "baseUrl": "https://api.deepseek.com",
       "api": "openai-completions",
-      "apiKey": "!~/.pi/agent/cached-op.sh 'op://private/china-ai-api-key/deepseek-api-key'",
+      "apiKey": "!~/.pi/cached-op.sh 'op://private/china-ai-api-key/deepseek-api-key'",
       "models": [
         {
           "id": "deepseek-v4-pro",

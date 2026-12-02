@@ -101,7 +101,7 @@ pi() {
     printf "║      WORK MODE — Claude Opus         ║\n"
     printf "╚══════════════════════════════════════╝\n"
     printf "\033[0m\n"
-    command pi --provider anthropic --model "claude-opus-4-6" "$@"
+    command pi --provider anthropic --model "claude-opus-5-5" "$@"
   else
     printf "\033[1;32m"
     printf "╔══════════════════════════════════════╗\n"

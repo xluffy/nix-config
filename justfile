@@ -109,6 +109,12 @@ update:
   nix flake update nixpkgs
   nix flake update llm-agents
 
-# Rebuild the base English dictionary of pi word autocomplete (SCOWL + wordfreq).
-pi-dictionary:
-  home-manager/config/pi/extensions/word-autocomplete/build-dictionary.sh
+# Build the extra corpus file of pi word autocomplete from your corpus.toml, outside git.
+[positional-arguments]
+pi-corpus *args:
+  home-manager/config/pi/extensions/word-autocomplete/build-dictionary.py corpus "$@"
+
+# Show the ghost text of sample drafts: the base, and the base plus a corpus file.
+[positional-arguments]
+pi-dictionary-preview *args:
+  bun home-manager/config/pi/extensions/word-autocomplete/preview.ts "$@"

@@ -33,6 +33,7 @@ in {
       Host github.com
         User xluffy
         IdentityFile ${cfg.identityFile}
+        KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
         ${identityAgentLine}
 
       Host 172.20.0.21

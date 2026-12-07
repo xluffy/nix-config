@@ -52,7 +52,7 @@ in {
           pv = "pv -pert";
           r = "openssl rand -base64 15";
           rg = "rg --hidden --glob '!.git'";
-          ssh-keygen = "ssh-keygen -o -a 100 -t ed25519 -b 4096";
+          ssh-keygen = "ssh-keygen -a 100 -t ed25519 -b 384";
           vim = "nvim";
         };
 

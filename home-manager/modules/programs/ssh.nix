@@ -6,15 +6,27 @@
 }: let
   cfg = config.custom.ssh;
   identityAgentLine =
-    if pkgs.stdenv.hostPlatform.isDarwin
+    if cfg.use1Password
     then "IdentityAgent ~/Library/Group\\ Containers/2BUA8C4S2C.com.1password/t/agent.sock"
     else "";
+  # A key file in ~/.ssh: load it into the agent, and on macOS keep the passphrase in the Keychain.
+  keyFileLines = lib.optionalString (!cfg.use1Password) (
+    ''
+      IdentitiesOnly yes
+        AddKeysToAgent yes''
+    + lib.optionalString pkgs.stdenv.hostPlatform.isDarwin "\n  UseKeychain yes"
+  );
 in {
   options.custom.ssh = {
+    use1Password = lib.mkOption {
+      type = lib.types.bool;
+      default = pkgs.stdenv.hostPlatform.isDarwin;
+      description = "Use the 1Password SSH agent for GitHub auth and commit signing. Set false to use a key file in ~/.ssh.";
+    };
     identityFile = lib.mkOption {
       type = lib.types.str;
       default =
-        if pkgs.stdenv.hostPlatform.isDarwin
+        if cfg.use1Password
         then "~/.ssh/ssh-ed25519:quang@2meo.com.pub"
         else "~/.ssh/id_ed25519";
       description = "Path to SSH private/public key for GitHub.";
@@ -34,6 +46,7 @@ in {
         User xluffy
         IdentityFile ${cfg.identityFile}
         KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512
+        ${keyFileLines}
         ${identityAgentLine}
 
       Host 172.20.0.21

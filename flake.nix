@@ -133,6 +133,9 @@
               host = "35"; # Magenta
               user = "38;5;51"; # Cyan username
             };
+            # Terminal only: no 1Password agent. Keep the key pair in ~/.ssh.
+            custom.ssh.use1Password = false;
+            custom.ssh.identityFile = "~/.ssh/id_ed25519";
           }
         ];
       };

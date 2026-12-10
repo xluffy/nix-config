@@ -6,6 +6,7 @@
   home.packages = with pkgs; [
     caddy
     gcc
+    gitleaks
     gnumake
     golangci-lint
     govulncheck

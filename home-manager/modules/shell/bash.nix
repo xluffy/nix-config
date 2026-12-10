@@ -34,8 +34,10 @@ in {
           awk = "goawk";
           bcat = "bat";
           cd = "z";
-          cc = "claude --permission-mode auto --model claude-opus-4-7[1m]";
-          gg = "agy";
+          # cc = "claude --permission-mode auto --model claude-opus-5-5[1m]";
+          cc = "pi";
+          gg = "pi";
+          # gg = "agy";
           df = "df -h | tail -n 8 | sort";
           du = "du -sch";
           grep = "grep --color=auto";
@@ -46,6 +48,7 @@ in {
           ll = "ls";
           lll = "ls";
           more = "less";
+          omp = "pi";
           p = "curl https://ipinfo.io/ip";
           ping = "ping -c 5";
           pong = "ping google.com.vn";

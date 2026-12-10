@@ -48,7 +48,6 @@ in {
           ll = "ls";
           lll = "ls";
           more = "less";
-          omp = "pi";
           p = "curl https://ipinfo.io/ip";
           ping = "ping -c 5";
           pong = "ping google.com.vn";

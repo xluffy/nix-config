@@ -6,6 +6,11 @@
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     llm-agents.url = "github:numtide/llm-agents.nix";
 
+    pi = {
+      url = "github:earendil-works/pi/stable";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
     omp = {
       url = "github:can1357/oh-my-pi/v19.2.1";
       # Share nixpkgs-unstable with the rest of the config.
@@ -32,6 +37,7 @@
     nixpkgs,
     nixpkgs-unstable,
     llm-agents,
+    pi,
     omp,
     home-manager,
     nix-index-database,
@@ -94,6 +100,7 @@
         extraSpecialArgs = {
           pkgs-unstable = pkgsUnstable;
           llm-agents = llm-agents.packages.${system};
+          pi = pi.packages.${system}.default;
           agenix-cli = agenix.packages.${system}.default;
           vscode-marketplace = nix-vscode-extensions.extensions.${system}.vscode-marketplace;
           inherit hasGUI;

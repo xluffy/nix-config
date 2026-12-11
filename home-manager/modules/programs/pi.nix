@@ -17,6 +17,7 @@
       "skills/nix-config-helper/SKILL.md"
       "skills/nix-helper/SKILL.md"
       "extensions/company-provider.ts"
+      "extensions/context.ts"
       "extensions/minimal-footer.ts"
       "prompts/audit-me.md"
       "prompts/review.md"

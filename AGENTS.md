@@ -105,6 +105,7 @@ Domain-specific knowledge in `home-manager/config/pi/skills/`:
 Minimal custom extensions in `home-manager/config/pi/extensions/`:
 - `company-provider.ts` — Custom model provider
 - `minimal-footer.ts` — Minimal TUI footer
+- `context.ts` — `/context` command: a grid of the context window usage and the estimated tokens for each category
 - `word-autocomplete/` — Ghost-text English word completion from a base dictionary (SCOWL + wordfreq) plus an optional corpus file outside git (`/autocomplete`, `just pi-corpus`, `just pi-dictionary-preview`)
 
 ### Policy

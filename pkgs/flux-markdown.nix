@@ -6,11 +6,11 @@
 }:
 stdenvNoCC.mkDerivation rec {
   pname = "flux-markdown";
-  version = "1.34.530-xluffy.1";
+  version = "1.34.533-xluffy.1";
 
   src = fetchurl {
     url = "https://github.com/xluffy/flux-markdown/releases/download/v${version}/FluxMarkdown.dmg";
-    hash = "sha256-jIjSiyBSod6cY/qrw/MQUkAWK3nWbxHcM2SBgLnu5Lk=";
+    hash = "sha256-Iu3CQUujdxlU4VP2zLtGUOtxdJGJf836euGLE0quh98=";
   };
 
   nativeBuildInputs = [undmg];

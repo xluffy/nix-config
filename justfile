@@ -105,9 +105,7 @@ fix:
   statix fix .
 
 update:
-  nix flake update nixpkgs-unstable
-  nix flake update nixpkgs
-  nix flake update llm-agents
+  nix flake update
 
 # Build the extra corpus file of pi word autocomplete from your corpus.toml, outside git.
 # The file goes to the personal pi profile unless PI_CODING_AGENT_DIR is set.

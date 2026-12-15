@@ -16,6 +16,7 @@
       pkgs-unstable.betterdisplay
       commander-one
       flux-markdown
+      hex
       oh-my-token
       tinycast
     ]));

@@ -28,6 +28,7 @@
   then {
     commander-one = pkgs.callPackage ./commander-one.nix {};
     flux-markdown = pkgs.callPackage ./flux-markdown.nix {};
+    hex = pkgs.callPackage ./hex.nix {};
     oh-my-token = pkgs.callPackage ./oh-my-token.nix {};
     tinycast = pkgs.callPackage ./tinycast.nix {};
   }

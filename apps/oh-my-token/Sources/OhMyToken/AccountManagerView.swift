@@ -103,7 +103,10 @@ private struct AccountRow: View {
                     .foregroundStyle(isConnected ? Color.green : Color.secondary)
                     .accessibilityLabel(isConnected ? "Connected" : "Not connected")
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(profile.name).font(.headline)
+                    HStack(spacing: 6) {
+                        Text(profile.name).font(.headline)
+                        if let plan = state.snapshot?.payload.plan { PlanBadge(plan: plan) }
+                    }
                     Text(profile.shownEmail(state) ?? "Not signed in")
                         .font(.caption)
                         .foregroundStyle(.secondary)

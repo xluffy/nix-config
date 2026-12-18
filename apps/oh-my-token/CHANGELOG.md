@@ -213,6 +213,16 @@ Read this file to understand the app and to build your own version.
 - `screenshot-accounts.png` shows the Accounts window with workspace groups.
 - The README shows both screenshots.
 
+### Subscription plan
+
+- Each account shows its subscription plan as a badge next to the account name.
+- The menu bar popup and the Accounts window show the badge.
+- The Claude reader gets the plan from `rate_limit_tier` and `capabilities` of the selected organization.
+- Examples of Claude plans: Pro, Max 5x, Max 20x, Team, and Enterprise.
+- The ChatGPT reader gets the plan from `plan_type` of the usage dashboard or the personal account.
+- Examples of ChatGPT plans: Free, Plus, and Pro.
+- The badge does not show when the website does not report a plan.
+
 ## Notes for your own build
 
 - Change the first account list in `Sources/OhMyToken/Account.swift`. Add other accounts in the Accounts window.

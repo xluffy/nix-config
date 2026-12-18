@@ -53,6 +53,9 @@ struct AccountUsageView: View {
                     Text(profile.name)
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
+                    if let plan = state.snapshot?.payload.plan {
+                        PlanBadge(plan: plan)
+                    }
                     Spacer(minLength: 4)
                     if state.isRefreshing {
                         ProgressView().controlSize(.mini)
@@ -95,6 +98,21 @@ struct AccountUsageView: View {
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .modifier(HoverSurface(cornerRadius: 10, restingOpacity: 0.03))
+    }
+}
+
+struct PlanBadge: View {
+    let plan: String
+
+    var body: some View {
+        Text(plan)
+            .font(.system(size: 9, weight: .medium))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+            .foregroundStyle(Color.accentColor)
+            .lineLimit(1)
+            .help("Subscription plan")
     }
 }
 

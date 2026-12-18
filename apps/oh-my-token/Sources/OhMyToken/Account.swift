@@ -100,6 +100,8 @@ struct UsagePayload: Decodable {
     let workspaceID: String?
     let windows: [UsageWindow]
     let note: String?
+    /// The subscription plan of the account, for example "Pro", "Max 20x", or "Plus".
+    let plan: String?
 }
 
 struct UsageSnapshot {

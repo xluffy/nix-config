@@ -27,7 +27,7 @@ enum ChatGPTUsageReader {
         if (contexts.length !== 1) {
             await confirmAccount();
             return JSON.stringify({ email, workspaces: [], workspaceID: null, windows: [],
-                note: "A unique personal quota context cannot be verified for this session." });
+                note: "A unique personal quota context cannot be verified for this session.", plan: null });
         }
         const accountID = contexts[0].account.account_id;
         headers["ChatGPT-Account-Id"] = accountID;
@@ -68,7 +68,8 @@ enum ChatGPTUsageReader {
         }
         // Read the dashboard allowance only. Do not request conversation data or chat limits.
         await confirmAccount();
-        return JSON.stringify({ email, workspaces: [], workspaceID: null, windows,
+        const plan = planName(dashboard.plan_type) || planName(contexts[0].account.plan_type);
+        return JSON.stringify({ email, workspaces: [], workspaceID: null, windows, plan,
             note: "Work and Codex share this dashboard allowance. The app reads usage only and never sends a prompt." });
     } catch (error) { return failure(error); }
     """#

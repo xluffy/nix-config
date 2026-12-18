@@ -38,6 +38,11 @@ enum WebsiteScript {
         // A finite number can still be outside the Date range. An invalid optional reset must not discard the reading.
         return Number.isNaN(date.getTime()) ? null : date.toISOString();
     }
+    function planName(value) {
+        if (typeof value !== "string" || !value.trim()) return null;
+        return value.trim().split(/[_\s-]+/).map(word => /^\d+x$/i.test(word) ? word.toLowerCase()
+            : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
+    }
     function failure(error) {
         const known = error.message;
         const safe = known === "sign-in-required" || known === "account-changed"

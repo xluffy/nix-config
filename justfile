@@ -58,25 +58,35 @@ fix-quicklook:
 
 # Build and run the oh-my-token app from source. Uses the SwiftPM build cache,
 # so a rebuild after a small change takes a few seconds instead of about 45s.
+# The -Xbuild-tools-swiftc target builds Package.swift for macOS 14. The
+# default (macOS 12) conflicts with the macOS 14 SDK flags.
+# The wait loop stops error -600: `open` fails while the old process still exits.
 app-run:
   #!/usr/bin/env bash
-  set -euo pipefail
-  root="$(git rev-parse --show-toplevel)"
-  dir="$root/apps/oh-my-token"
-  nix develop "$root#swift" --command bash -c '
-    set -euo pipefail
-    cd "'"$dir"'"
-    swift build -c debug --product oh-my-token --disable-sandbox --disable-automatic-resolution
-  '
-  bin="$dir/.build/$(uname -m)-apple-macosx/debug/oh-my-token"
-  app="$dir/.build/oh-my-token.app"
-  rm -rf "$app"
-  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-  cp "$dir/Info.plist" "$app/Contents/Info.plist"
-  cp "$dir/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
-  cp "$bin" "$app/Contents/MacOS/oh-my-token"
-  pkill -f "oh-my-token.app/Contents/MacOS/oh-my-token" 2>/dev/null || true
-  open "$app"
+  set -uo pipefail
+  ROOT="$(git rev-parse --show-toplevel)" || exit
+  ARCH="$(uname -m)"
+  readonly ROOT ARCH
+  readonly APP_DIR="${ROOT}/apps/oh-my-token"
+  readonly BIN="${APP_DIR}/.build/${ARCH}-apple-macosx/debug/oh-my-token"
+  readonly BUNDLE="${APP_DIR}/.build/oh-my-token.app"
+  readonly PROCESS_PATTERN="oh-my-token.app/Contents/MacOS/oh-my-token"
+  readonly MAX_WAIT_STEPS=50
+  nix develop "${ROOT}#swift" --command \
+    swift build --package-path "${APP_DIR}" -c debug --product oh-my-token \
+      --disable-sandbox --disable-automatic-resolution \
+      -Xbuild-tools-swiftc -target -Xbuild-tools-swiftc "${ARCH}-apple-macosx14.0" || exit
+  rm -rf "${BUNDLE}" || exit
+  mkdir -p "${BUNDLE}/Contents/MacOS" "${BUNDLE}/Contents/Resources" || exit
+  cp "${APP_DIR}/Info.plist" "${BUNDLE}/Contents/Info.plist" || exit
+  cp "${APP_DIR}/AppIcon.icns" "${BUNDLE}/Contents/Resources/AppIcon.icns" || exit
+  cp "${BIN}" "${BUNDLE}/Contents/MacOS/oh-my-token" || exit
+  pkill -f "${PROCESS_PATTERN}" 2>/dev/null
+  for (( attempt = 0; attempt < MAX_WAIT_STEPS; attempt++ )); do
+    pgrep -f "${PROCESS_PATTERN}" >/dev/null || break
+    sleep 0.1
+  done
+  open "${BUNDLE}"
 
 list:
   home-manager packages

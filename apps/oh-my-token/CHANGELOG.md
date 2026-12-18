@@ -23,6 +23,7 @@ Read this file to understand the app and to build your own version.
 - `nix build .#oh-my-token` builds the app.
 - `just switch` installs the app through Home Manager.
 - `just app-run` builds and runs the app from source with a fast cache.
+- `nix-shell apps/oh-my-token/shell.nix` opens a shell with Swift 5.10 for `swift build`.
 - The Swift package has no external dependencies.
 - The Swift source lives in `apps/oh-my-token/Sources/OhMyToken/`.
 - The Nix package lives in `pkgs/oh-my-token.nix`.
@@ -222,6 +223,12 @@ Read this file to understand the app and to build your own version.
 - The ChatGPT reader gets the plan from `plan_type` of the usage dashboard or the personal account.
 - Examples of ChatGPT plans: Free, Plus, and Pro.
 - The badge does not show when the website does not report a plan.
+
+### Swift 5.10 in shell.nix
+
+- `shell.nix` uses the nixpkgs input of the root flake in `flake.lock`.
+- Before this change, `shell.nix` used the `<nixpkgs>` channel, which supplies Swift 5.8.
+- `Package.swift` needs Swift 5.10. Thus `swift build` failed in the old shell.
 
 ## Notes for your own build
 

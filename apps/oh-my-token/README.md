@@ -1,10 +1,26 @@
+---
+title: "oh-my-token"
+date: 2026-12-18
+tags:
+  - oh-my-token
+  - macos
+  - menu-bar-app
+  - usage-monitor
+---
+
 # oh-my-token
 
 A read-only macOS menu bar app that shows Claude and ChatGPT usage across multiple accounts.
 
-## Screenshot
+## Screenshots
 
-<img src="screenshot.png" alt="oh-my-token main screen" width="400">
+The menu bar popup shows the usage of each visible account.
+
+<img src="screenshot.png" alt="oh-my-token menu bar popup" width="400">
+
+The Accounts window adds, edits, hides, and removes accounts. It groups the accounts by workspace.
+
+<img src="screenshot-accounts.png" alt="oh-my-token Accounts window" width="540">
 
 ## Purpose
 

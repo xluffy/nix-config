@@ -1,6 +1,6 @@
 ---
 title: "oh-my-token Changelog"
-date: 2026-10-09
+date: 2026-12-18
 tags:
   - oh-my-token
   - changelog
@@ -200,6 +200,18 @@ Read this file to understand the app and to build your own version.
 - The Hide signed-out accounts in the menu bar setting hides each account without a session.
 - Hidden accounts do not refresh automatically. Refresh in the Accounts window still works.
 - When no account is visible, the menu bar shows a message.
+
+### Clean app-run output
+
+- The Swift dev shell suppresses the target warning of the Nix compiler wrapper.
+- `just app-run` builds `Package.swift` for macOS 14. The linker warnings about macOS 12 are gone.
+- `just app-run` waits for the old app process to exit before it opens the new app. This stops error -600.
+
+### New screenshots
+
+- `screenshot.png` shows the current menu bar popup.
+- `screenshot-accounts.png` shows the Accounts window with workspace groups.
+- The README shows both screenshots.
 
 ## Notes for your own build
 

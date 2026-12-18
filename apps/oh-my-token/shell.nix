@@ -1,4 +1,15 @@
-{pkgs ? import <nixpkgs> {}}:
+# Package.swift needs Swift 5.10. The default uses the nixpkgs input of the
+# root flake in flake.lock, not the <nixpkgs> channel, which can have Swift 5.8.
+{
+  pkgs ? let
+    inherit (builtins.fromJSON (builtins.readFile ../../flake.lock)) nodes;
+    lock = nodes.${nodes.root.inputs.nixpkgs}.locked;
+  in
+    import (fetchTarball {
+      url = "https://github.com/${lock.owner}/${lock.repo}/archive/${lock.rev}.tar.gz";
+      sha256 = lock.narHash;
+    }) {},
+}:
 pkgs.mkShell {
   packages = [
     pkgs.swift

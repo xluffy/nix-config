@@ -13,6 +13,7 @@
       "APPEND_SYSTEM.md"
       "README.md"
       "skills/bash-scripting/SKILL.md"
+      "skills/data-charts/SKILL.md"
       "skills/laravel-helper/SKILL.md"
       "skills/nix-config-helper/SKILL.md"
       "skills/nix-helper/SKILL.md"

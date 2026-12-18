@@ -5,7 +5,7 @@ Personal pi coding agent setup. Minimal, intentional, software-engineering focus
 ## Philosophy
 
 - **KISS** - Keep it simple. No bloat, no magic, no fancy abstractions.
-- **Prompts over skills** - Custom prompt templates are the primary interface. Skills are only for narrow, repeatable domain knowledge (nix, bash, laravel).
+- **Prompts over skills** - Custom prompt templates are the primary interface. Skills are only for narrow, repeatable domain knowledge (nix, bash, laravel, data charts).
 - **No internet copy-paste** - Most skills, prompts, and extensions here are hand-written for real workflows. One exception: `pi-usage-widget` is vendored from an upstream MIT project, with license and attribution kept.
 - **Software engineering focus** - Spec-driven development, code review, git workflows. Not a general-purpose chatbot.
 - **Minimal extensions** - Four extensions: a model provider, a footer, a vendored usage dashboard, and word autocomplete. No bloat.
@@ -27,6 +27,7 @@ pi/
 │   ├── nix-helper/
 │   ├── nix-config-helper/
 │   ├── bash-scripting/
+│   ├── data-charts/
 │   ├── laravel-helper/
 │   └── laravel-best-practices/
 ├── extensions/            # Pi extensions

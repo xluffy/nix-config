@@ -97,6 +97,7 @@ Domain-specific knowledge in `home-manager/config/pi/skills/`:
 - `nix-helper` — Nix, NixOS, Home Manager configurations
 - `nix-config-helper` — This repo's structure, modules, tasks, and secrets
 - `bash-scripting` — Clean, maintainable bash/shell scripts
+- `data-charts` - Rules to pick, build, and review data charts: chart type, metrics, color, titles, labels, hover, zoom, views
 - `laravel-helper` — Laravel >=10.x coding conventions and patterns
 - `laravel-best-practices` — Impact-prioritized Laravel rules by topic (Eloquent, caching, queues, security, etc.)
 

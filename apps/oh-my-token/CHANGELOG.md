@@ -173,9 +173,29 @@ Read this file to understand the app and to build your own version.
 - The Accounts window uses an opaque system background.
 - Usage requests, refresh intervals, and account sessions are unchanged.
 
+### Multiple accounts in each workspace
+
+- The account list is not fixed. The app stores the list in UserDefaults.
+- The Add account action adds an account. Choose the provider, the workspace, and an optional name.
+- Each workspace accepts up to 5 accounts for each provider.
+- The Accounts window groups the accounts by workspace.
+- The Edit action (pencil button) opens the account editor.
+- The editor changes the name, the workspace, and the Hide in menu bar setting.
+- The editor cannot change the provider, because the website session belongs to one provider.
+- A move to a full workspace is not possible. The Save button is disabled.
+- The Remove action removes an account and deletes its website session.
+- The first three accounts keep their IDs, so their sessions stay.
+
+### Hidden accounts
+
+- Each account has a Hide in menu bar checkbox.
+- The Hide signed-out accounts in the menu bar setting hides each account without a session.
+- Hidden accounts do not refresh automatically. Refresh in the Accounts window still works.
+- When no account is visible, the menu bar shows a message.
+
 ## Notes for your own build
 
-- Change the account list in `Sources/OhMyToken/Account.swift`.
+- Change the first account list in `Sources/OhMyToken/Account.swift`. Add other accounts in the Accounts window.
 - Change the reader scripts in `ClaudeUsageReader.swift` and `ChatGPTUsageReader.swift`.
 - Keep the read-only rule. Do not add a request body or a prompt request.
 - Use `just app-run` for fast iteration and `just switch` for the final install.

@@ -1,18 +1,31 @@
 import Foundation
 import SwiftUI
+import WebKit
 
 @MainActor
 final class AccountStore: ObservableObject {
+    @Published private(set) var profiles: [AccountProfile]
     @Published private(set) var states: [UUID: AccountState] = [:]
+    @Published private(set) var connected: Set<UUID> = []
+    /// When true, the menu bar does not show signed-out accounts.
+    @Published var hideSignedOut: Bool {
+        didSet { defaults.set(hideSignedOut, forKey: "hideSignedOut") }
+    }
     private var sessions: [UUID: WebsiteSession] = [:]
-    private var connected: Set<UUID> = []
     private var generations: [UUID: Int] = [:]
     private var polling: Task<Void, Never>?
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        for profile in AccountProfile.all {
+        hideSignedOut = defaults.bool(forKey: "hideSignedOut")
+        if let data = defaults.data(forKey: "accounts"),
+           let saved = try? JSONDecoder().decode([AccountProfile].self, from: data) {
+            profiles = saved
+        } else {
+            profiles = AccountProfile.initial
+        }
+        for profile in profiles {
             var state = AccountState()
             state.workspaceID = defaults.string(forKey: "workspace.\(profile.id)")
             states[profile.id] = state
@@ -20,7 +33,12 @@ final class AccountStore: ObservableObject {
         }
     }
 
-    var canRefresh: Bool { !connected.isEmpty }
+    /// The accounts that the menu bar shows.
+    var visibleProfiles: [AccountProfile] {
+        profiles.filter { !$0.isHidden && (!hideSignedOut || connected.contains($0.id)) }
+    }
+
+    var canRefresh: Bool { profiles.contains { !$0.isHidden && connected.contains($0.id) } }
     var isRefreshing: Bool { states.values.contains { $0.isRefreshing } }
 
     func isConnected(_ profile: AccountProfile) -> Bool {
@@ -62,7 +80,7 @@ final class AccountStore: ObservableObject {
         // Each account has its own WebKit profile. A failure cannot replace another account's reading.
         // The accounts refresh at the same time, so a slow account does not delay the others.
         await withTaskGroup(of: Void.self) { group in
-            for profile in AccountProfile.all where connected.contains(profile.id) {
+            for profile in profiles where !profile.isHidden && connected.contains(profile.id) {
                 group.addTask { await self.refresh(profile) }
             }
         }
@@ -134,6 +152,109 @@ final class AccountStore: ObservableObject {
             states[profile.id] = AccountState()
         } catch {
             states[profile.id] = AccountState(error: error.localizedDescription)
+        }
+    }
+
+    // MARK: - Account list
+
+    /// The number of accounts of a provider in a workspace. `except` is not counted.
+    func count(of provider: AccountProfile.Provider, in workspace: String, except: AccountProfile? = nil) -> Int {
+        profiles.filter {
+            $0.id != except?.id && $0.provider == provider
+                && $0.workspace.caseInsensitiveCompare(workspace) == .orderedSame
+        }.count
+    }
+
+    func canAdd(_ provider: AccountProfile.Provider, in workspace: String, except: AccountProfile? = nil) -> Bool {
+        count(of: provider, in: workspace, except: except) < AccountProfile.maxPerWorkspace
+    }
+
+    /// The workspace names in use, for example "Personal" and "Work".
+    var workspaces: [String] {
+        var names: [String] = []
+        for profile in profiles where !names.contains(where: { $0.caseInsensitiveCompare(profile.workspace) == .orderedSame }) {
+            names.append(profile.workspace)
+        }
+        return names
+    }
+
+    @discardableResult
+    func addAccount(_ provider: AccountProfile.Provider, in workspace: String, name: String) -> AccountProfile? {
+        let workspace = workspace.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !workspace.isEmpty, canAdd(provider, in: workspace) else { return nil }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let profile = AccountProfile(
+            id: UUID(),
+            name: trimmed.isEmpty ? suggestedName(provider, in: workspace) : trimmed,
+            provider: provider,
+            workspace: workspace
+        )
+        // Keep the accounts of one provider and workspace together.
+        if let last = profiles.lastIndex(where: { $0.provider == provider && $0.workspace.caseInsensitiveCompare(workspace) == .orderedSame }) {
+            profiles.insert(profile, at: last + 1)
+        } else {
+            profiles.append(profile)
+        }
+        states[profile.id] = AccountState()
+        saveProfiles()
+        return profile
+    }
+
+    func suggestedName(_ provider: AccountProfile.Provider, in workspace: String) -> String {
+        let base = "\(provider.title) · \(workspace.trimmingCharacters(in: .whitespacesAndNewlines))"
+        let names = Set(profiles.map(\.name))
+        guard names.contains(base) else { return base }
+        var number = 2
+        while names.contains("\(base) \(number)") { number += 1 }
+        return "\(base) \(number)"
+    }
+
+    /// Changes the name, the workspace, and the visibility. The provider and the website session stay.
+    func updateAccount(_ profile: AccountProfile, name: String, workspace: String, isHidden: Bool) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let workspace = workspace.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !workspace.isEmpty,
+              canAdd(profile.provider, in: workspace, except: profile),
+              let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
+        var updated = profiles[index]
+        updated.name = name
+        updated.isHidden = isHidden
+        if updated.workspace.caseInsensitiveCompare(workspace) == .orderedSame {
+            updated.workspace = workspace
+            profiles[index] = updated
+        } else {
+            // Move the account next to the accounts of the same provider in the new workspace.
+            updated.workspace = workspace
+            profiles.remove(at: index)
+            if let last = profiles.lastIndex(where: { $0.provider == updated.provider && $0.workspace.caseInsensitiveCompare(workspace) == .orderedSame }) {
+                profiles.insert(updated, at: last + 1)
+            } else {
+                profiles.append(updated)
+            }
+        }
+        saveProfiles()
+    }
+
+    func setHidden(_ hidden: Bool, for profile: AccountProfile) {
+        guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
+        profiles[index].isHidden = hidden
+        saveProfiles()
+    }
+
+    /// Removes the account from the list and deletes its website session, Keychain item, and settings.
+    func removeAccount(_ profile: AccountProfile) async {
+        profiles.removeAll { $0.id == profile.id }
+        saveProfiles()
+        await disconnect(profile)
+        sessions.removeValue(forKey: profile.id)
+        states.removeValue(forKey: profile.id)
+        // Keep the generation counter. An old refresh must not write to a removed account.
+        try? await WKWebsiteDataStore.remove(forIdentifier: profile.id)
+    }
+
+    private func saveProfiles() {
+        if let data = try? JSONEncoder().encode(profiles) {
+            defaults.set(data, forKey: "accounts")
         }
     }
 

@@ -13,7 +13,10 @@ Keep usage monitoring separate from the coding agent that sends requests.
 
 ## Main features
 
-- Monitor Claude Personal, Claude Work, and ChatGPT Plus Personal at the same time.
+- Monitor many Claude and ChatGPT accounts at the same time.
+- Add up to 5 accounts for each provider in each workspace, for example 5 Claude accounts in Personal.
+- Edit the name, the workspace, or the visibility of an account. Remove an account in the Accounts window.
+- Hide signed-out accounts in the menu bar with one setting.
 - Show Claude session, weekly, and model-specific usage.
 - Show ChatGPT Work and Codex dashboard allowances, including 5-hour and weekly windows.
 - Show usage bars, reset countdowns, and the last update time.

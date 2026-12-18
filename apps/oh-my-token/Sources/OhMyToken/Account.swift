@@ -1,9 +1,18 @@
 import Foundation
 
-struct AccountProfile: Identifiable, Equatable {
-    enum Provider {
+struct AccountProfile: Identifiable, Equatable, Codable {
+    enum Provider: String, Codable, CaseIterable, Identifiable {
         case claude
         case chatGPT
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .claude: return "Claude"
+            case .chatGPT: return "ChatGPT"
+            }
+        }
 
         var host: String {
             switch self {
@@ -32,15 +41,22 @@ struct AccountProfile: Identifiable, Equatable {
     }
 
     let id: UUID
-    let name: String
+    var name: String
     let provider: Provider
+    /// The group of the account, for example "Personal" or "Work".
+    var workspace: String
+    /// A hidden account does not show in the menu bar and does not refresh automatically.
+    var isHidden = false
 
-    static let all: [AccountProfile] = [
-        .init(id: UUID(uuidString: "C3640423-AB53-460B-A746-B8BC1D304722")!, name: "Claude · Personal", provider: .claude),
-        .init(id: UUID(uuidString: "6A6CC28A-DA74-4F89-B436-796356DE7A11")!, name: "Claude · Work", provider: .claude),
-        .init(id: UUID(uuidString: "DC116FAD-8BC2-4E22-966D-A0C4504D1F34")!, name: "ChatGPT Plus · Personal", provider: .chatGPT)
+    /// The maximum number of accounts for one provider in one workspace.
+    static let maxPerWorkspace = 5
+
+    /// The first account list. The IDs keep the website sessions of earlier versions.
+    static let initial: [AccountProfile] = [
+        .init(id: UUID(uuidString: "DC116FAD-8BC2-4E22-966D-A0C4504D1F34")!, name: "ChatGPT Plus · Personal", provider: .chatGPT, workspace: "Personal"),
+        .init(id: UUID(uuidString: "C3640423-AB53-460B-A746-B8BC1D304722")!, name: "Claude · Personal", provider: .claude, workspace: "Personal"),
+        .init(id: UUID(uuidString: "6A6CC28A-DA74-4F89-B436-796356DE7A11")!, name: "Claude · Work", provider: .claude, workspace: "Work")
     ]
-    .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 }
 
 struct Workspace: Decodable, Identifiable {

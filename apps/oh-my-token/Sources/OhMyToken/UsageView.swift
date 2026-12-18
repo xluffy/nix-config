@@ -9,8 +9,14 @@ struct UsageView: View {
         VStack(alignment: .leading, spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(AccountProfile.all) { profile in
+                    ForEach(store.visibleProfiles) { profile in
                         AccountUsageView(profile: profile, state: store.state(for: profile))
+                    }
+                    if store.visibleProfiles.isEmpty {
+                        Text("No accounts to show. Open Accounts to add or show an account.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .padding(12)
                     }
                 }
                 .padding(12)

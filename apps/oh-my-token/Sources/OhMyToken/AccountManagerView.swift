@@ -7,30 +7,64 @@ struct AccountManagerView: View {
     @State private var loginProfile: AccountProfile?
     @State private var importProfile: AccountProfile?
     @State private var disconnectProfile: AccountProfile?
+    @State private var removeProfile: AccountProfile?
+    @State private var isAdding = false
+    @State private var editProfile: AccountProfile?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ForEach(AccountProfile.all) { profile in
-                    AccountRow(
-                        profile: profile,
-                        state: store.state(for: profile),
-                        isConnected: store.isConnected(profile),
-                        onSignIn: { loginProfile = profile },
-                        onImport: { importProfile = profile },
-                        onRefresh: { Task { await store.refresh(profile) } },
-                        onDisconnect: { disconnectProfile = profile },
-                        onWorkspace: { store.selectWorkspace($0, for: profile) }
-                    )
-                    if profile != AccountProfile.all.last { Divider() }
+                HStack {
+                    Toggle("Hide signed-out accounts in the menu bar", isOn: $store.hideSignedOut)
+                        .toggleStyle(.checkbox)
+                    Spacer()
+                    Button("Add account…", systemImage: "plus") { isAdding = true }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
                 }
-                Text("Each account uses a separate website session. Usage stays in the menu bar. It refreshes every five minutes, or every 15 minutes in Low Power Mode or when the Mac is hot.")
+                Divider()
+                ForEach(store.workspaces, id: \.self) { workspace in
+                    Text(workspace.uppercased())
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(store.profiles.filter { $0.workspace.caseInsensitiveCompare(workspace) == .orderedSame }) { profile in
+                        AccountRow(
+                            profile: profile,
+                            state: store.state(for: profile),
+                            isConnected: store.isConnected(profile),
+                            onEdit: { editProfile = profile },
+                            onHidden: { store.setHidden($0, for: profile) },
+                            onSignIn: { loginProfile = profile },
+                            onImport: { importProfile = profile },
+                            onRefresh: { Task { await store.refresh(profile) } },
+                            onDisconnect: { disconnectProfile = profile },
+                            onRemove: { removeProfile = profile },
+                            onWorkspace: { store.selectWorkspace($0, for: profile) }
+                        )
+                        Divider()
+                    }
+                }
+                Text("Each account uses a separate website session. Usage stays in the menu bar. It refreshes every five minutes, or every 15 minutes in Low Power Mode or when the Mac is hot. Hidden accounts do not refresh automatically.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)
         }
-        .frame(minWidth: 460, minHeight: 440)
+        .frame(minWidth: 500, minHeight: 440)
         .background(Color(nsColor: .windowBackgroundColor))
+        .sheet(isPresented: $isAdding) {
+            AccountEditorView(store: store)
+        }
+        .sheet(item: $editProfile) { profile in
+            AccountEditorView(store: store, profile: profile)
+        }
+        .alert(item: $removeProfile) { profile in
+            Alert(
+                title: Text("Remove \(profile.name)?"),
+                message: Text("This removes the account from the list. It also deletes the local website session and usage reading of this account."),
+                primaryButton: .destructive(Text("Remove")) { Task { await store.removeAccount(profile) } },
+                secondaryButton: .cancel()
+            )
+        }
         .sheet(item: $loginProfile) { profile in
             AccountWebsiteView(profile: profile, store: store)
         }
@@ -52,10 +86,13 @@ private struct AccountRow: View {
     let profile: AccountProfile
     let state: AccountState
     let isConnected: Bool
+    let onEdit: () -> Void
+    let onHidden: (Bool) -> Void
     let onSignIn: () -> Void
     let onImport: () -> Void
     let onRefresh: () -> Void
     let onDisconnect: () -> Void
+    let onRemove: () -> Void
     let onWorkspace: (String?) -> Void
 
     var body: some View {
@@ -76,6 +113,9 @@ private struct AccountRow: View {
                 }
                 Spacer()
                 if state.isRefreshing { ProgressView().controlSize(.small) }
+                Toggle("Hide in menu bar", isOn: Binding(get: { profile.isHidden }, set: onHidden))
+                    .toggleStyle(.checkbox)
+                    .controlSize(.small)
             }
             if state.workspaces.count > 1 {
                 Picker("Workspace", selection: Binding(
@@ -105,11 +145,87 @@ private struct AccountRow: View {
                 // Removing local data does not depend on a successful account check.
                 Button("Disconnect", role: .destructive, action: onDisconnect)
                     .tint(.red)
+                Button("Edit", systemImage: "pencil", action: onEdit)
+                    .labelStyle(.iconOnly)
+                    .help("Edit the name, the workspace, or the menu bar visibility.")
+                Button("Remove", systemImage: "trash", role: .destructive, action: onRemove)
+                    .labelStyle(.iconOnly)
+                    .tint(.red)
+                    .help("Remove this account from the list.")
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
             .disabled(state.isRefreshing)
         }
+    }
+}
+
+/// Adds an account when `profile` is nil. Otherwise edits the account.
+private struct AccountEditorView: View {
+    @ObservedObject var store: AccountStore
+    let profile: AccountProfile?
+    @Environment(\.dismiss) private var dismiss
+    @State private var provider: AccountProfile.Provider
+    @State private var workspace: String
+    @State private var name: String
+    @State private var isHidden: Bool
+
+    init(store: AccountStore, profile: AccountProfile? = nil) {
+        self.store = store
+        self.profile = profile
+        _provider = State(initialValue: profile?.provider ?? .claude)
+        _workspace = State(initialValue: profile?.workspace ?? "Personal")
+        _name = State(initialValue: profile?.name ?? "")
+        _isHidden = State(initialValue: profile?.isHidden ?? false)
+    }
+
+    private var trimmedWorkspace: String { workspace.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var isFull: Bool { !store.canAdd(provider, in: trimmedWorkspace, except: profile) }
+    private var isNameMissing: Bool { profile != nil && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(profile == nil ? "Add account" : "Edit account").font(.headline)
+            Form {
+                Picker("Provider", selection: $provider) {
+                    ForEach(AccountProfile.Provider.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                // The website session belongs to one provider. Add a new account to use another provider.
+                .disabled(profile != nil)
+                HStack {
+                    TextField("Workspace", text: $workspace)
+                    Menu("Choose") {
+                        ForEach(Array(Set(store.workspaces + ["Personal", "Work"])).sorted(), id: \.self) { item in
+                            Button(item) { workspace = item }
+                        }
+                    }
+                    .fixedSize()
+                }
+                TextField("Name", text: $name, prompt: Text(store.suggestedName(provider, in: trimmedWorkspace)))
+                Toggle("Hide in menu bar", isOn: $isHidden)
+            }
+            Text("\(store.count(of: provider, in: trimmedWorkspace, except: profile)) of \(AccountProfile.maxPerWorkspace) \(provider.title) accounts in this workspace.")
+                .font(.caption)
+                .foregroundStyle(isFull ? Color.orange : Color.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(profile == nil ? "Add" : "Save") {
+                    if let profile {
+                        store.updateAccount(profile, name: name, workspace: trimmedWorkspace, isHidden: isHidden)
+                    } else if let added = store.addAccount(provider, in: trimmedWorkspace, name: name), isHidden {
+                        store.setHidden(true, for: added)
+                    }
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(trimmedWorkspace.isEmpty || isFull || isNameMissing)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
     }
 }
 

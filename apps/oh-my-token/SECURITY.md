@@ -104,10 +104,12 @@ The app writes small state to UserDefaults.
 
 - File: `~/Library/Preferences/<bundle-id>.plist`
 - Keys: `connected.<account-UUID>` and `workspace.<account-UUID>`
+- Key `accounts`: the account list. Each item has an ID, a name, a provider, a workspace, and a hidden flag.
+- Key `hideSignedOut`: the setting that hides signed-out accounts in the menu bar.
 - The app also stores the Accounts window frame.
 
 These values are not secrets.
-They record the connected accounts and the selected workspace.
+They record the account list, the connected accounts, and the selected workspace.
 The app saves a workspace only when the website still lists it.
 If the saved workspace is gone, the app clears it.
 An account with one workspace then uses that workspace.
@@ -125,6 +127,13 @@ A failed check does not remove the local cookies.
 Use Disconnect to remove them.
 
 Other accounts keep their own cookies and sessions.
+
+## Remove account
+
+Remove does a Disconnect for that account. Then it also does these steps:
+
+1. It removes the account from the `accounts` list.
+2. It deletes the account WebKit data store, through `WKWebsiteDataStore.remove(forIdentifier:)`.
 
 ## Security notes
 

@@ -17,6 +17,7 @@ Keep usage monitoring separate from the coding agent that sends requests.
 - Add up to 5 accounts for each provider in each workspace, for example 5 Claude accounts in Personal.
 - Edit the name, the workspace, or the visibility of an account. Remove an account in the Accounts window.
 - Hide signed-out accounts in the menu bar with one setting.
+- Show a display email instead of the real login email. The login does not change.
 - Show Claude session, weekly, and model-specific usage.
 - Show ChatGPT Work and Codex dashboard allowances, including 5-hour and weekly windows.
 - Show usage bars, reset countdowns, and the last update time.

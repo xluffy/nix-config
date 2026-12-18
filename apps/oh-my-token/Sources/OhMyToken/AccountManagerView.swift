@@ -104,7 +104,7 @@ private struct AccountRow: View {
                     .accessibilityLabel(isConnected ? "Connected" : "Not connected")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(profile.name).font(.headline)
-                    Text(state.email ?? "Not signed in")
+                    Text(profile.shownEmail(state) ?? "Not signed in")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -169,6 +169,7 @@ private struct AccountEditorView: View {
     @State private var workspace: String
     @State private var name: String
     @State private var isHidden: Bool
+    @State private var displayEmail: String
 
     init(store: AccountStore, profile: AccountProfile? = nil) {
         self.store = store
@@ -177,10 +178,12 @@ private struct AccountEditorView: View {
         _workspace = State(initialValue: profile?.workspace ?? "Personal")
         _name = State(initialValue: profile?.name ?? "")
         _isHidden = State(initialValue: profile?.isHidden ?? false)
+        _displayEmail = State(initialValue: profile?.displayEmail ?? "")
     }
 
     private var trimmedWorkspace: String { workspace.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var isFull: Bool { !store.canAdd(provider, in: trimmedWorkspace, except: profile) }
+    private var realEmail: String? { profile.flatMap { store.state(for: $0).email } }
     private var isNameMissing: Bool { profile != nil && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -203,8 +206,13 @@ private struct AccountEditorView: View {
                     .fixedSize()
                 }
                 TextField("Name", text: $name, prompt: Text(store.suggestedName(provider, in: trimmedWorkspace)))
+                TextField("Display email", text: $displayEmail, prompt: Text(realEmail ?? "Optional"))
+                    .help("The app shows this email instead of the signed-in email. Sign-in does not change.")
                 Toggle("Hide in menu bar", isOn: $isHidden)
             }
+            Text("Display email changes only the display. Leave it empty to show the signed-in email.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             Text("\(store.count(of: provider, in: trimmedWorkspace, except: profile)) of \(AccountProfile.maxPerWorkspace) \(provider.title) accounts in this workspace.")
                 .font(.caption)
                 .foregroundStyle(isFull ? Color.orange : Color.secondary)
@@ -214,9 +222,11 @@ private struct AccountEditorView: View {
                     .keyboardShortcut(.cancelAction)
                 Button(profile == nil ? "Add" : "Save") {
                     if let profile {
-                        store.updateAccount(profile, name: name, workspace: trimmedWorkspace, isHidden: isHidden)
-                    } else if let added = store.addAccount(provider, in: trimmedWorkspace, name: name), isHidden {
-                        store.setHidden(true, for: added)
+                        store.updateAccount(profile, name: name, workspace: trimmedWorkspace,
+                                            isHidden: isHidden, displayEmail: displayEmail)
+                    } else if let added = store.addAccount(provider, in: trimmedWorkspace, name: name) {
+                        store.updateAccount(added, name: added.name, workspace: added.workspace,
+                                            isHidden: isHidden, displayEmail: displayEmail)
                     }
                     dismiss()
                 }
@@ -254,7 +264,7 @@ private struct AccountWebsiteView: View {
             Divider()
             HStack {
                 VStack(alignment: .leading) {
-                    if let email = store.state(for: profile).email {
+                    if let email = profile.shownEmail(store.state(for: profile)) {
                         Text(email).font(.caption).textSelection(.enabled)
                     }
                     Text(store.state(for: profile).error ?? "Sign in, then click Check account.")

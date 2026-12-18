@@ -62,7 +62,7 @@ struct AccountUsageView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                Text(state.email ?? "Not connected")
+                Text(profile.shownEmail(state) ?? "Not connected")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

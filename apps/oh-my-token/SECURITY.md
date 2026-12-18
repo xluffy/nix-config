@@ -104,7 +104,8 @@ The app writes small state to UserDefaults.
 
 - File: `~/Library/Preferences/<bundle-id>.plist`
 - Keys: `connected.<account-UUID>` and `workspace.<account-UUID>`
-- Key `accounts`: the account list. Each item has an ID, a name, a provider, a workspace, and a hidden flag.
+- Key `accounts`: the account list. Each item has an ID, a name, a provider, a workspace, a hidden flag, and an optional display email.
+- The display email is a display mask only. The app never sends it to a provider.
 - Key `hideSignedOut`: the setting that hides signed-out accounts in the menu bar.
 - The app also stores the Accounts window frame.
 

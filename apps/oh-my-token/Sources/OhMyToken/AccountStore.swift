@@ -210,8 +210,9 @@ final class AccountStore: ObservableObject {
     }
 
     /// Changes the name, the workspace, and the visibility. The provider and the website session stay.
-    func updateAccount(_ profile: AccountProfile, name: String, workspace: String, isHidden: Bool) {
+    func updateAccount(_ profile: AccountProfile, name: String, workspace: String, isHidden: Bool, displayEmail: String) {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let displayEmail = displayEmail.trimmingCharacters(in: .whitespacesAndNewlines)
         let workspace = workspace.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, !workspace.isEmpty,
               canAdd(profile.provider, in: workspace, except: profile),
@@ -219,6 +220,7 @@ final class AccountStore: ObservableObject {
         var updated = profiles[index]
         updated.name = name
         updated.isHidden = isHidden
+        updated.displayEmail = displayEmail.isEmpty ? nil : displayEmail
         if updated.workspace.caseInsensitiveCompare(workspace) == .orderedSame {
             updated.workspace = workspace
             profiles[index] = updated

@@ -47,6 +47,15 @@ struct AccountProfile: Identifiable, Equatable, Codable {
     var workspace: String
     /// A hidden account does not show in the menu bar and does not refresh automatically.
     var isHidden = false
+    /// An optional email that the app shows instead of the signed-in email.
+    /// It changes only the display. Sign-in, account checks, and sessions use the real email.
+    var displayEmail: String?
+
+    /// The email to show. It is nil when the account is not signed in.
+    func shownEmail(_ state: AccountState) -> String? {
+        guard let email = state.email else { return nil }
+        return displayEmail ?? email
+    }
 
     /// The maximum number of accounts for one provider in one workspace.
     static let maxPerWorkspace = 5

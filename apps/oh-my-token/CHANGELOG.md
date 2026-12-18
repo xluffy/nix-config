@@ -186,6 +186,14 @@ Read this file to understand the app and to build your own version.
 - The Remove action removes an account and deletes its website session.
 - The first three accounts keep their IDs, so their sessions stay.
 
+### Display email
+
+- The account editor has an optional Display email field.
+- The menu bar, the Accounts window, and the sign-in window show the display email instead of the signed-in email.
+- The display email changes only the display. Sign-in, account checks, and sessions use the real email.
+- An empty field shows the signed-in email again.
+- The field placeholder shows the real email, so you can compare the two.
+
 ### Hidden accounts
 
 - Each account has a Hide in menu bar checkbox.

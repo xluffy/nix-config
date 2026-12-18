@@ -14,15 +14,16 @@ bootstrap:
 # Set HM_FLAKE_ATTR to your flake output name (user@hostname). Use .envrc.local (gitignored) or shell rc so each machine can differ without editing this file.
 switch:
   #!/usr/bin/env bash
-  set -euo pipefail
-  profile="$HOME/.local/state/nix/profiles/home-manager"
-  old_gen=$(readlink -f "$profile" 2>/dev/null || true)
-  home-manager switch --flake ".#${HM_FLAKE_ATTR}"
-  new_gen=$(readlink -f "$profile")
-  if [ -n "$old_gen" ] && [ "$old_gen" != "$new_gen" ]; then
-    echo ""
-    echo "📦 Package changes:"
-    nvd diff "$old_gen" "$new_gen"
+  set -uo pipefail
+  readonly PROFILE="${HOME}/.local/state/nix/profiles/home-manager"
+  OLD_GEN="$(readlink -f "${PROFILE}" 2>/dev/null)"
+  readonly OLD_GEN
+  home-manager switch --flake ".#${HM_FLAKE_ATTR}" || exit
+  NEW_GEN="$(readlink -f "${PROFILE}")" || exit
+  readonly NEW_GEN
+  if [[ -n "${OLD_GEN}" && "${OLD_GEN}" != "${NEW_GEN}" ]]; then
+    printf '\n📦 Package changes:\n'
+    nvd diff "${OLD_GEN}" "${NEW_GEN}"
   fi
   just fix-quicklook
 
@@ -32,28 +33,29 @@ switch:
 # stale entries and registers the current app.
 fix-quicklook:
   #!/usr/bin/env bash
-  set -euo pipefail
-  lsr="/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister"
-  app="$(readlink -f "$HOME/.nix-profile/Applications/FluxMarkdown.app" 2>/dev/null || true)"
-  if [ -z "$app" ] || [ ! -d "$app" ]; then
-    echo "FluxMarkdown.app not found in the Nix profile. Skipping the QuickLook fix." >&2
+  set -uo pipefail
+  shopt -s nullglob
+  readonly LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister"
+  readonly APPEX_PATH="Contents/PlugIns/MarkdownPreview.appex"
+  APP="$(readlink -f "${HOME}/.nix-profile/Applications/FluxMarkdown.app" 2>/dev/null)"
+  readonly APP
+  if [[ -z "${APP}" || ! -d "${APP}" ]]; then
+    printf '%s\n' "FluxMarkdown.app not found in the Nix profile. Skipping the QuickLook fix." >&2
     exit 0
   fi
-  appex="$app/Contents/PlugIns/MarkdownPreview.appex"
-  echo "🔗 Registering QuickLook extension: $app"
-  for old in /nix/store/*flux-markdown-*/Applications/FluxMarkdown.app; do
-    [ -d "$old" ] || continue
-    [ "$old" = "$app" ] && continue
-    "$lsr" -u "$old" >/dev/null 2>&1 || true
-    pluginkit -r "$old/Contents/PlugIns/MarkdownPreview.appex" >/dev/null 2>&1 || true
+  printf '🔗 Registering QuickLook extension: %s\n' "${APP}"
+  for old_app in /nix/store/*flux-markdown-*/Applications/FluxMarkdown.app; do
+    [[ -d "${old_app}" && "${old_app}" != "${APP}" ]] || continue
+    "${LSREGISTER}" -u "${old_app}" >/dev/null 2>&1
+    pluginkit -r "${old_app}/${APPEX_PATH}" >/dev/null 2>&1
   done
-  "$lsr" -f "$app" >/dev/null 2>&1 || true
-  pluginkit -r "$appex" >/dev/null 2>&1 || true
-  pluginkit -a "$appex" >/dev/null 2>&1 || true
-  qlmanage -r >/dev/null 2>&1 || true
-  qlmanage -r cache >/dev/null 2>&1 || true
-  killall QuickLookUIService >/dev/null 2>&1 || true
-  echo "✅ QuickLook now uses:"
+  "${LSREGISTER}" -f "${APP}" >/dev/null 2>&1
+  pluginkit -r "${APP}/${APPEX_PATH}" >/dev/null 2>&1
+  pluginkit -a "${APP}/${APPEX_PATH}" >/dev/null 2>&1
+  qlmanage -r >/dev/null 2>&1
+  qlmanage -r cache >/dev/null 2>&1
+  killall QuickLookUIService >/dev/null 2>&1
+  printf '✅ QuickLook now uses:\n'
   pluginkit -m -v -p com.apple.quicklook.preview 2>/dev/null | grep -i markdown || true
 
 # Build and run the oh-my-token app from source. Uses the SwiftPM build cache,

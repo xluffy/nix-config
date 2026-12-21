@@ -17,10 +17,6 @@
       "skills/laravel-helper/SKILL.md"
       "skills/nix-config-helper/SKILL.md"
       "skills/nix-helper/SKILL.md"
-      "extensions/accounts.ts"
-      "extensions/company-provider.ts"
-      "extensions/context.ts"
-      "extensions/minimal-footer.ts"
       "prompts/audit-me.md"
       "prompts/review.md"
       "prompts/git-ci.md"
@@ -32,8 +28,8 @@
     ] (file: {source = src + "/${file}";})
     // lib.genAttrs [
       "skills/laravel-best-practices"
-      "extensions/pi-usage-widget"
-      "extensions/word-autocomplete"
+      # One store path for all extensions, so relative imports (./accounts.js) resolve.
+      "extensions"
     ] (dir: {
       source = src + "/${dir}";
       recursive = true;

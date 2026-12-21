@@ -1,4 +1,4 @@
-# Placeholder. nixos-anywhere replaces this file during the install
+# Step 2: hardware. Placeholder. nixos-anywhere replaces this file during the install
 # (--generate-hardware-config). Keep the file in git, so the flake can see it.
 # disko defines the file systems, so this file does not.
 {

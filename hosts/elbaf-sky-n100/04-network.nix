@@ -1,4 +1,4 @@
-# Wi-Fi only. The N100 has no Ethernet port.
+# Step 4: network. Wi-Fi only. The N100 has no Ethernet port.
 # wpa_supplicant joins the Wi-Fi. systemd-networkd gets the address with DHCP.
 # The Wi-Fi password is in secrets/n100-wifi.age (psk_home=<password>).
 {
@@ -7,10 +7,15 @@
   pkgs,
   ...
 }: let
-  # The SSID is not a secret. Set it before the install.
-  wifiSsid = "CHANGE_ME";
+  # The SSID is not in git. Set N100_WIFI_SSID in .envrc.local.
+  # builtins.getEnv needs an impure eval. A pure eval gets "".
+  envSsid = builtins.getEnv "N100_WIFI_SSID";
+  wifiSsid =
+    if envSsid == ""
+    then "CHANGE_ME"
+    else envSsid;
 in {
-  warnings = lib.optional (wifiSsid == "CHANGE_ME") "elbaf-sky-n100: set wifiSsid in hosts/elbaf-sky-n100/network.nix before the install.";
+  warnings = lib.optional (wifiSsid == "CHANGE_ME") "elbaf-sky-n100: set N100_WIFI_SSID in .envrc.local and use an impure eval.";
 
   age.secrets.n100-wifi.file = ../../secrets/n100-wifi.age;
 

@@ -109,37 +109,41 @@ n100-host-key:
 
 # Boot the N100 from the NixOS minimal ISO, join the Wi-Fi, and add your SSH key for the nixos user first.
 # The N100 builds the system, so the Mac does not need a Linux builder.
-# Install NixOS on the N100 from scratch. This ERASES the disk in hosts/elbaf-sky-n100/disk.nix.
+# Install NixOS on the N100 from scratch. This ERASES the disk in hosts/elbaf-sky-n100/01-disk.nix.
 n100-install ip:
   #!/usr/bin/env bash
   set -uo pipefail
   readonly TARGET="nixos@{{ip}}"
-  readonly HW_FILE="hosts/elbaf-sky-n100/hardware-configuration.nix"
+  readonly HW_FILE="hosts/elbaf-sky-n100/02-hardware-configuration.nix"
   readonly EXTRA_FILES="${HOME}/.config/nix-config/elbaf-sky-n100/extra-files"
   if [[ ! -f "${EXTRA_FILES}/etc/ssh/ssh_host_ed25519_key" ]]; then
     printf '%s\n' "No host key. Run 'just n100-host-key' first." >&2
     exit 1
   fi
-  if grep -q '"CHANGE_ME"' hosts/elbaf-sky-n100/network.nix; then
-    printf '%s\n' "Set wifiSsid in hosts/elbaf-sky-n100/network.nix first." >&2
+  if [[ -z "${N100_WIFI_SSID:-}" ]]; then
+    printf '%s\n' "Set N100_WIFI_SSID in .envrc.local first." >&2
     exit 1
   fi
   printf '%s\n' "Disks on ${TARGET}:"
   ssh "${TARGET}" lsblk -d -o NAME,SIZE,MODEL || exit
-  printf '%s\n' "disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/disk.nix)"
+  printf '%s\n' "01-disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/01-disk.nix)"
   read -r -p "ERASE this disk and install NixOS on ${TARGET}? Type 'yes': " answer
   [[ "${answer}" == "yes" ]] || { printf '%s\n' "Stopped." >&2; exit 1; }
   nix run --inputs-from . nixpkgs#nixos-anywhere -- \
     --flake ".#elbaf-sky-n100" \
     --target-host "${TARGET}" \
     --build-on remote \
+    --option pure-eval false \
     --extra-files "${EXTRA_FILES}" \
     --generate-hardware-config nixos-generate-config "${HW_FILE}" || exit
   printf '\n%s\n' "Done. Commit ${HW_FILE}, then remove the USB stick."
 
 # Apply the NixOS configuration to the N100. The N100 builds the system.
+# N100_WIFI_SSID comes from .envrc.local. --impure lets the eval read it.
 n100-deploy ip:
+  @[ -n "${N100_WIFI_SSID:-}" ] || { echo "Set N100_WIFI_SSID in .envrc.local first." >&2; exit 1; }
   nix run --inputs-from . nixpkgs#nixos-rebuild -- switch \
+    --impure \
     --flake ".#elbaf-sky-n100" \
     --target-host "root@{{ip}}" \
     --build-host "root@{{ip}}"

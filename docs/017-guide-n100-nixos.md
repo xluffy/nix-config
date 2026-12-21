@@ -16,13 +16,23 @@ This guide installs NixOS on the N100 Mini PC from this repo. Step 1 installs an
 
 ## Files
 
+The number in each file name is the order in which the system comes up. Read the files in that order.
+
+| File in `hosts/elbaf-sky-n100/` | Content |
+|---|---|
+| `default.nix` | The entry point. It imports the files below in order. |
+| `01-disk.nix` | The disk layout for disko. Used only during the install. |
+| `02-hardware-configuration.nix` | Kernel modules and CPU. A placeholder. The install replaces it. |
+| `03-boot.nix` | The systemd-boot boot loader |
+| `04-network.nix` | Wi-Fi with wpa_supplicant, and DHCP with systemd-networkd |
+| `05-users.nix` | `root` and `xluffy-zzbot`, SSH keys, and the `sudo` password |
+| `06-system.nix` | Time zone, locale, Nix settings, and packages |
+| `07-hardening.nix` | Kernel, SSH, sudo, firewall, and system tweaks |
+
+Other files:
+
 | File | Content |
 |---|---|
-| `hosts/elbaf-sky-n100/default.nix` | Boot loader, users, Nix settings, and packages |
-| `hosts/elbaf-sky-n100/disk.nix` | The disk layout for disko |
-| `hosts/elbaf-sky-n100/network.nix` | Wi-Fi with wpa_supplicant, and DHCP with systemd-networkd |
-| `hosts/elbaf-sky-n100/hardening.nix` | Kernel, SSH, sudo, firewall, and system tweaks |
-| `hosts/elbaf-sky-n100/hardware-configuration.nix` | A placeholder. The install replaces it. |
 | `secrets/keys.nix` | The public SSH keys of the admin and of the host |
 | `secrets/n100-wifi.age` | The Wi-Fi password |
 | `secrets/n100-admin-password.age` | The password hash of `xluffy-zzbot` for `sudo` |
@@ -44,8 +54,15 @@ The install erases the whole disk. This includes `/home`.
 
 | Key | Private key location | Use |
 |---|---|---|
-| Admin key (`keys.users.xluffy`) | 1Password, `~/.ssh/ssh-ed25519:quang@2meo.com.pub` on the MacBook | SSH login for `root` and `xluffy-zzbot`. It also decrypts the secrets on the Mac. |
+| Admin key (`keys.users.xluffy`) | 1Password, `~/.ssh/ssh-ed25519:quang@2meo.com.pub` on the MacBook | SSH login for `root` and `xluffy-zzbot`. agenix cannot use it, because 1Password keeps the private key. |
 | Host key (`keys.hosts.elbaf-sky-n100`) | `~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key` on the Mac | The SSH host key of the N100. agenix uses it on the N100 to decrypt the secrets. |
+
+To edit a secret on the Mac, use the host key as the identity:
+
+```sh
+cd secrets
+agenix -e <file>.age -i ~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key
+```
 
 The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi password at the first boot. Keep a backup of the host key. If you lose it, make a new key with `just n100-host-key`, update `secrets/keys.nix`, and run `agenix --rekey`.
 
@@ -53,11 +70,17 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
 
 ### 1. Prepare the repo
 
-1. Set `wifiSsid` in `hosts/elbaf-sky-n100/network.nix`.
+1. Set the SSID in `.envrc.local`. Git ignores this file. Then run `direnv allow`.
+
+   ```sh
+   export N100_WIFI_SSID="<ssid>"
+   ```
+
+   `just n100-install` and `just n100-deploy` use an impure eval to read the SSID. A pure eval, for example `just check`, uses `CHANGE_ME` and shows a warning.
 2. Put the Wi-Fi password in the secret. Write one line: `psk_home=<password>`.
 
    ```sh
-   cd secrets && agenix -e n100-wifi.age
+   cd secrets && agenix -e n100-wifi.age -i ~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key
    ```
 
 3. Make a password hash for `sudo`:
@@ -69,7 +92,7 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
 4. Put the hash in the secret. Write the hash on one line.
 
    ```sh
-   cd secrets && agenix -e n100-admin-password.age
+   cd secrets && agenix -e n100-admin-password.age -i ~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key
    ```
 
 5. Run `just check`.
@@ -111,7 +134,7 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
 
    If the N100 cannot reach GitHub, set a password with `passwd`.
 6. Get the IP address with `ip -br a`.
-7. Find the disk with `lsblk`. Make sure that `hosts/elbaf-sky-n100/disk.nix` uses the same device. The default is `/dev/sda`.
+7. Find the disk with `lsblk`. Make sure that `hosts/elbaf-sky-n100/01-disk.nix` uses the same device. The default is `/dev/sda`.
 
 ### 4. Install NixOS from the Mac
 
@@ -125,10 +148,10 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
    - It erases and partitions the disk with disko.
    - It copies the host key to `/etc/ssh/`.
    - It builds the system on the N100.
-   - It writes `hosts/elbaf-sky-n100/hardware-configuration.nix` on the Mac.
+   - It writes `hosts/elbaf-sky-n100/02-hardware-configuration.nix` on the Mac.
    - It reboots the N100.
 3. Remove the USB stick.
-4. Commit `hosts/elbaf-sky-n100/hardware-configuration.nix`.
+4. Commit `hosts/elbaf-sky-n100/02-hardware-configuration.nix`.
 
 ### 5. Check the system
 

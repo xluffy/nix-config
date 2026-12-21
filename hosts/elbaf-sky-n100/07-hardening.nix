@@ -1,4 +1,4 @@
-# OS hardening and tweaks for a server on the home LAN.
+# Step 7: OS hardening and tweaks for a server on the home LAN.
 # Threat model: other devices on the LAN, and services that a bug can take over.
 # Physical access to the box is out of scope.
 {lib, ...}: {

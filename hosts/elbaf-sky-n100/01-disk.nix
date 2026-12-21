@@ -1,4 +1,4 @@
-# Disk layout for disko. nixos-anywhere ERASES the whole disk during the install, /home included.
+# Step 1: disk layout for disko. nixos-anywhere ERASES the whole disk during the install, /home included.
 # Check the device name in the installer with `lsblk` before the install.
 #
 #   sda1  1G     vfat  /boot/efi  EFI system partition (systemd-boot)

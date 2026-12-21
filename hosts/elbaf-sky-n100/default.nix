@@ -1,75 +1,24 @@
 # NixOS system for the N100 Mini PC (Shenzhen Jumper, Intel N100).
-# Step 1: the OS only. The DNS services come later (docs/006-dns-adblock-research.md).
+# The number in each file name is the order in which the system comes up.
+# Read the files in that order:
+#
+#   01-disk.nix                    disko erases and partitions the disk (install only)
+#   02-hardware-configuration.nix  kernel modules and CPU (nixos-anywhere writes it at install)
+#   03-boot.nix                    systemd-boot loads the kernel
+#   04-network.nix                 Wi-Fi and DHCP (needs the agenix secret n100-wifi)
+#   05-users.nix                   root and xluffy-zzbot, SSH keys, sudo password
+#   06-system.nix                  time zone, locale, Nix settings, and packages
+#   07-hardening.nix               kernel, SSH, sudo, firewall, and system tweaks
+#
+# Later: 10-dns.nix for AdGuard Home and Unbound (docs/006-dns-adblock-research.md).
 {
-  config,
-  pkgs,
-  ...
-}: let
-  keys = import ../../secrets/keys.nix;
-in {
   imports = [
-    ./hardware-configuration.nix
-    ./disk.nix
-    ./network.nix
-    ./hardening.nix
+    ./01-disk.nix
+    ./02-hardware-configuration.nix
+    ./03-boot.nix
+    ./04-network.nix
+    ./05-users.nix
+    ./06-system.nix
+    ./07-hardening.nix
   ];
-
-  time.timeZone = "Asia/Ho_Chi_Minh";
-  i18n.defaultLocale = "en_US.UTF-8";
-
-  # systemd-boot. The ESP is /boot/efi. Kernels and initrds are in the XBOOTLDR partition /boot.
-  boot.loader = {
-    systemd-boot = {
-      enable = true;
-      xbootldrMountPoint = "/boot";
-      # /boot is 512M. Each generation with a new kernel needs about 60M to 80M.
-      configurationLimit = 5;
-    };
-    efi = {
-      efiSysMountPoint = "/boot/efi";
-      canTouchEfiVariables = true;
-    };
-  };
-
-  # Nix owns all users and passwords. `passwd` changes do not stay.
-  age.secrets.n100-admin-password.file = ../../secrets/n100-admin-password.age;
-  users = {
-    mutableUsers = false;
-    users = {
-      # No password login for root. SSH key only.
-      root = {
-        hashedPassword = "!";
-        openssh.authorizedKeys.keys = [keys.users.xluffy];
-      };
-      xluffy-zzbot = {
-        isNormalUser = true;
-        extraGroups = ["wheel"];
-        hashedPasswordFile = config.age.secrets.n100-admin-password.path;
-        openssh.authorizedKeys.keys = [keys.users.xluffy];
-      };
-    };
-  };
-
-  nix = {
-    settings = {
-      experimental-features = ["nix-command" "flakes"];
-      trusted-users = ["root"];
-      auto-optimise-store = true;
-    };
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 14d";
-    };
-  };
-
-  environment.systemPackages = with pkgs; [
-    dig
-    git
-    htop
-    iw
-    vim
-  ];
-
-  system.stateVersion = "26.05";
 }

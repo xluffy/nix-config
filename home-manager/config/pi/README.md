@@ -8,7 +8,7 @@ Personal pi coding agent setup. Minimal, intentional, software-engineering focus
 - **Prompts over skills** - Custom prompt templates are the primary interface. Skills are only for narrow, repeatable domain knowledge (nix, bash, laravel, data charts).
 - **No internet copy-paste** - Most skills, prompts, and extensions here are hand-written for real workflows. One exception: `pi-usage-widget` is vendored from an upstream MIT project, with license and attribution kept.
 - **Software engineering focus** - Spec-driven development, code review, git workflows. Not a general-purpose chatbot.
-- **Minimal extensions** - Four extensions: a model provider, a footer, a vendored usage dashboard, and word autocomplete. No bloat.
+- **Minimal extensions** - Five extensions: a model provider, a footer, an account switcher, a vendored usage dashboard, and word autocomplete. No bloat.
 
 ## Structure
 
@@ -31,6 +31,7 @@ pi/
 │   ├── laravel-helper/
 │   └── laravel-best-practices/
 ├── extensions/            # Pi extensions
+│   ├── accounts.ts        # More than one Anthropic login in one profile (/account)
 │   ├── company-provider.ts
 │   ├── minimal-footer.ts
 │   ├── pi-usage-widget/   # Vendored usage dashboard (/usage), MIT
@@ -81,6 +82,25 @@ Older setups keep all pi data in `~/.pi/agent`. Do these steps one time on each 
    ```
 
 4. Run `pi` in `~/code/work`. Then run `/login anthropic` with the company account.
+
+### More than one Anthropic account in one profile
+
+`extensions/accounts.ts` keeps more than one Anthropic login in one profile. Example: a Pro plan and a Team seat. Do these steps one time for each account:
+
+1. Run `/login anthropic`. Log in with the account.
+2. Run `/account save <name>`. Example: `/account save pro`.
+
+The extension keeps the saved logins in `<agent dir>/accounts.json`. This file has mode 0600 and is not in git.
+
+Commands:
+
+- `/account`: select an account from a list. The list shows the 5-hour and 7-day usage of each account.
+- `/account use <name>`: switch to the account `<name>`. The next request uses it. No `/login` is necessary.
+- `/account rm <name>`: remove the saved account `<name>`.
+
+The footer shows the account name and the usage of the active login. Each Anthropic answer has this usage in its headers. At 98%, the extension shows a warning. When the agent stops, it asks to switch to a different account. Set `PI_ACCOUNT_SWITCH_AT` to change the 98% limit.
+
+A switch writes the selected login into `auth.json`. Before that, the extension copies the newest tokens of the active login back into `accounts.json`. Pi refreshes and rotates these tokens. If the login in `auth.json` is not saved, the switch stops. Then run `/account save <name>` first.
 
 ## Rules
 

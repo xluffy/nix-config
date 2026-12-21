@@ -17,6 +17,7 @@
       "skills/laravel-helper/SKILL.md"
       "skills/nix-config-helper/SKILL.md"
       "skills/nix-helper/SKILL.md"
+      "extensions/accounts.ts"
       "extensions/company-provider.ts"
       "extensions/context.ts"
       "extensions/minimal-footer.ts"

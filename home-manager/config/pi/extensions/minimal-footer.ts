@@ -1,16 +1,18 @@
 /**
  * Colorful footer
  *
- * Left:  ~/project git:branch± | ● profile:work · me@company.com · Claude Opus 5.5 (high) | ↑1.2k ↓340 R5.1k W2.0k | $0.03
+ * Left:  ~/project git:branch± | ● profile:work · pro · me@company.com · 5h 45% 7d 12% · Claude Opus 5.5 (high) | ↑1.2k ↓340 R5.1k W2.0k | $0.03
  * Right: [####.........] 40% (128K)
  *
  * The pi shell function sets PI_PROFILE and gives each profile its own agent directory,
  * so each profile has its own Anthropic login. The email belongs to that login.
+ * accounts.ts sends the saved account name and the plan usage on the "anthropic-account" event.
  */
 
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { type AccountEvent, fmtUsage } from "./accounts.js";
 
 type Rgb = { r: number; g: number; b: number };
 
@@ -79,6 +81,13 @@ export default function (pi: ExtensionAPI) {
   let email: string | undefined;
   let lookingUp = false;
   let requestRender = () => {};
+  let account: AccountEvent = {};
+
+  pi.events.on("anthropic-account", (data) => {
+    account = data as AccountEvent;
+    if (account.email) email = account.email;
+    requestRender();
+  });
 
   // Look up only while an Anthropic model is active, and keep trying until an email is found.
   // Thus a /login during the session shows its email at the next model select or turn.
@@ -135,12 +144,22 @@ export default function (pi: ExtensionAPI) {
             : "";
 
           const model = ctx.model;
-          const account = model?.provider === "anthropic" ? email : undefined;
+          const isAnthropic = model?.provider === "anthropic";
           const modelLabel = model ? `${model.name}${thinking !== "off" ? ` (${thinking})` : ""}` : "none";
-          const profileStr = theme.bold(theme.fg(
-            profile === "work" ? "warning" : "success",
-            [`● profile:${profile}`, account, modelLabel].filter(Boolean).join(" · "),
-          ));
+          const profileColor = profile === "work" ? "warning" : "success";
+          const planPct = account.usage?.max ?? 0;
+          const usageStr = isAnthropic && account.usage
+            ? theme.bold(theme.fg(planPct >= 98 ? "error" : planPct >= 80 ? "warning" : "dim", fmtUsage(account.usage)))
+            : "";
+          const profileStr = [
+            theme.bold(theme.fg(profileColor, [
+              `● profile:${profile}`,
+              isAnthropic ? account.name : undefined,
+              isAnthropic ? email : undefined,
+            ].filter(Boolean).join(" · "))),
+            usageStr,
+            theme.bold(theme.fg(profileColor, modelLabel)),
+          ].filter(Boolean).join(theme.fg(profileColor, " · "));
 
           // -- Token stats --
           const fmt = (n: number) => (n < 1000 ? `${n}` : `${(n / 1000).toFixed(1)}k`);

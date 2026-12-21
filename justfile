@@ -93,7 +93,21 @@ app-run:
 list:
   home-manager packages
 
-# Boot the N100 from the NixOS minimal ISO and add your SSH key for the nixos user first.
+# The host SSH key of the N100 lives outside git. agenix uses it on the N100 to decrypt secrets.
+# Make the host SSH key of the N100 (one time). Add the public key to secrets/keys.nix.
+n100-host-key:
+  #!/usr/bin/env bash
+  set -uo pipefail
+  readonly KEY_DIR="${HOME}/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh"
+  readonly KEY="${KEY_DIR}/ssh_host_ed25519_key"
+  if [[ ! -f "${KEY}" ]]; then
+    mkdir -p "${KEY_DIR}" || exit
+    ssh-keygen -q -t ed25519 -N '' -C 'root@elbaf-sky-n100' -f "${KEY}" || exit
+  fi
+  chmod 600 "${KEY}" || exit
+  cat "${KEY}.pub"
+
+# Boot the N100 from the NixOS minimal ISO, join the Wi-Fi, and add your SSH key for the nixos user first.
 # The N100 builds the system, so the Mac does not need a Linux builder.
 # Install NixOS on the N100 from scratch. This ERASES the disk in hosts/elbaf-sky-n100/disk.nix.
 n100-install ip:
@@ -101,6 +115,15 @@ n100-install ip:
   set -uo pipefail
   readonly TARGET="nixos@{{ip}}"
   readonly HW_FILE="hosts/elbaf-sky-n100/hardware-configuration.nix"
+  readonly EXTRA_FILES="${HOME}/.config/nix-config/elbaf-sky-n100/extra-files"
+  if [[ ! -f "${EXTRA_FILES}/etc/ssh/ssh_host_ed25519_key" ]]; then
+    printf '%s\n' "No host key. Run 'just n100-host-key' first." >&2
+    exit 1
+  fi
+  if grep -q '"CHANGE_ME"' hosts/elbaf-sky-n100/network.nix; then
+    printf '%s\n' "Set wifiSsid in hosts/elbaf-sky-n100/network.nix first." >&2
+    exit 1
+  fi
   printf '%s\n' "Disks on ${TARGET}:"
   ssh "${TARGET}" lsblk -d -o NAME,SIZE,MODEL || exit
   printf '%s\n' "disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/disk.nix)"
@@ -110,6 +133,7 @@ n100-install ip:
     --flake ".#elbaf-sky-n100" \
     --target-host "${TARGET}" \
     --build-on remote \
+    --extra-files "${EXTRA_FILES}" \
     --generate-hardware-config nixos-generate-config "${HW_FILE}" || exit
   printf '\n%s\n' "Done. Commit ${HW_FILE}, then remove the USB stick."
 

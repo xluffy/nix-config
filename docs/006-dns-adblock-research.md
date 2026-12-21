@@ -203,7 +203,7 @@ When the DNS host stops, DNS stops for all devices. To decrease this risk:
 
 ### Network
 
-- Use Ethernet for the DNS host.
+- The N100 has no Ethernet port. It uses Wi-Fi. Turn off Wi-Fi power saving.
 - The service is for the LAN only. Do not forward ports 53, 443, or 853 on the router.
 
 ## Open Questions

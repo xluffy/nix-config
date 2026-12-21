@@ -1,77 +1,60 @@
 # NixOS system for the N100 Mini PC (Shenzhen Jumper, Intel N100).
-# Role: DNS ad blocker for the home LAN. See docs/006-dns-adblock-research.md.
+# Step 1: the OS only. The DNS services come later (docs/006-dns-adblock-research.md).
 {
-  lib,
+  config,
   pkgs,
   ...
 }: let
-  # The key of the admin user. The same key is in secrets/secrets.nix.
-  adminKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6gzw6c40c8zowzZ6nR8iRwsYy0qg2sNvro09nFtTzF";
+  keys = import ../../secrets/keys.nix;
 in {
   imports = [
     ./hardware-configuration.nix
     ./disk.nix
-    ./dns.nix
+    ./network.nix
+    ./hardening.nix
   ];
-
-  networking = {
-    hostName = "elbaf-sky-n100";
-    # systemd-networkd with DHCP on every Ethernet port.
-    # Set a DHCP reservation on the router, or change systemd.network to a static address.
-    useDHCP = false;
-    useNetworkd = true;
-    # The host uses its own AdGuard Home. Quad9 is the fallback when AdGuard Home stops.
-    nameservers = ["127.0.0.1" "9.9.9.9"];
-  };
-  services.resolved.enable = false;
 
   time.timeZone = "Asia/Ho_Chi_Minh";
   i18n.defaultLocale = "en_US.UTF-8";
 
+  # systemd-boot. The ESP is /boot/efi. Kernels and initrds are in the XBOOTLDR partition /boot.
   boot.loader = {
     systemd-boot = {
       enable = true;
-      configurationLimit = 10;
+      xbootldrMountPoint = "/boot";
+      # /boot is 512M. Each generation with a new kernel needs about 60M to 80M.
+      configurationLimit = 5;
     };
-    efi.canTouchEfiVariables = true;
-  };
-
-  systemd.network.networks."10-lan" = {
-    matchConfig.Name = "en*";
-    networkConfig = {
-      DHCP = "yes";
-      IPv6AcceptRA = true;
-    };
-    # Ignore the DNS servers from the router. The host uses networking.nameservers.
-    dhcpV4Config.UseDNS = false;
-    dhcpV6Config.UseDNS = false;
-    ipv6AcceptRAConfig.UseDNS = false;
-  };
-
-  services.openssh = {
-    enable = true;
-    settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-      PermitRootLogin = "prohibit-password";
+    efi = {
+      efiSysMountPoint = "/boot/efi";
+      canTouchEfiVariables = true;
     };
   };
 
-  users.users = {
-    root.openssh.authorizedKeys.keys = [adminKey];
-    xluffy-zzbot = {
-      isNormalUser = true;
-      extraGroups = ["wheel"];
-      openssh.authorizedKeys.keys = [adminKey];
+  # Nix owns all users and passwords. `passwd` changes do not stay.
+  age.secrets.n100-admin-password.file = ../../secrets/n100-admin-password.age;
+  users = {
+    mutableUsers = false;
+    users = {
+      # No password login for root. SSH key only.
+      root = {
+        hashedPassword = "!";
+        openssh.authorizedKeys.keys = [keys.users.xluffy];
+      };
+      xluffy-zzbot = {
+        isNormalUser = true;
+        extraGroups = ["wheel"];
+        hashedPasswordFile = config.age.secrets.n100-admin-password.path;
+        openssh.authorizedKeys.keys = [keys.users.xluffy];
+      };
     };
   };
-  # The admin user has no password. Log in with the SSH key only.
-  security.sudo.wheelNeedsPassword = false;
 
   nix = {
     settings = {
       experimental-features = ["nix-command" "flakes"];
-      trusted-users = ["root" "@wheel"];
+      trusted-users = ["root"];
+      auto-optimise-store = true;
     };
     gc = {
       automatic = true;
@@ -84,14 +67,9 @@ in {
     dig
     git
     htop
+    iw
     vim
   ];
 
-  # The box must run all the time. Do not suspend.
-  systemd.sleep.settings.Sleep = {
-    AllowSuspend = false;
-    AllowHibernation = false;
-  };
-
-  system.stateVersion = lib.mkDefault "26.05";
+  system.stateVersion = "26.05";
 }

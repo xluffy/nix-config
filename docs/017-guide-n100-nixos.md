@@ -1,40 +1,80 @@
 ---
-title: "Install NixOS on the N100 DNS Host"
+title: "Install NixOS on the N100"
 date: 2026-12-21
 tags:
   - nixos
   - nixos-anywhere
   - disko
+  - agenix
   - n100
-  - adguard-home
-  - dns
+  - hardening
 ---
 
-# Install NixOS on the N100 DNS Host
+# Install NixOS on the N100
 
-This guide installs NixOS on the N100 Mini PC from this repo. The host runs AdGuard Home and Unbound. See [006-dns-adblock-research.md](006-dns-adblock-research.md) for the design.
+This guide installs NixOS on the N100 Mini PC from this repo. Step 1 installs and hardens the OS only. The DNS services come later. See [006-dns-adblock-research.md](006-dns-adblock-research.md) for the design.
 
 ## Files
 
 | File | Content |
 |---|---|
-| `hosts/elbaf-sky-n100/default.nix` | Boot, network, SSH, users, and Nix settings |
+| `hosts/elbaf-sky-n100/default.nix` | Boot loader, users, Nix settings, and packages |
 | `hosts/elbaf-sky-n100/disk.nix` | The disk layout for disko |
+| `hosts/elbaf-sky-n100/network.nix` | Wi-Fi with wpa_supplicant, and DHCP with systemd-networkd |
+| `hosts/elbaf-sky-n100/hardening.nix` | Kernel, SSH, sudo, firewall, and system tweaks |
 | `hosts/elbaf-sky-n100/hardware-configuration.nix` | A placeholder. The install replaces it. |
-| `hosts/elbaf-sky-n100/dns.nix` | AdGuard Home, Unbound, and the optional TLS part |
-| `flake.nix` | `nixosConfigurations.elbaf-sky-n100` |
-| `justfile` | `n100-install` and `n100-deploy` |
+| `secrets/keys.nix` | The public SSH keys of the admin and of the host |
+| `secrets/n100-wifi.age` | The Wi-Fi password |
+| `secrets/n100-admin-password.age` | The password hash of `xluffy-zzbot` for `sudo` |
 
-## Requirements
+## Disk Layout
 
-- A USB stick with 2 GB or more.
-- A monitor and a keyboard for the N100. You need them one time only.
-- An Ethernet cable from the N100 to the router.
-- The Mac and the N100 on the same LAN.
+The install erases the whole disk. This includes `/home`.
+
+| Partition | Size | File system | Mount point | Content |
+|---|---|---|---|---|
+| `sda1` | 1G | vfat | `/boot/efi` | EFI system partition (systemd-boot) |
+| `sda2` | 512M | vfat | `/boot` | XBOOTLDR: kernels and initrds |
+| `sda3` | 64G | ext4 | `/` | The system and `/nix` |
+| `sda4` | The rest | ext4 | `/home` | User data |
+
+`/boot` must be vfat, because the firmware reads it. The boot menu keeps 5 generations, so that `/boot` does not get full.
+
+## Keys and Secrets
+
+| Key | Private key location | Use |
+|---|---|---|
+| Admin key (`keys.users.xluffy`) | 1Password, `~/.ssh/ssh-ed25519:quang@2meo.com.pub` on the MacBook | SSH login for `root` and `xluffy-zzbot`. It also decrypts the secrets on the Mac. |
+| Host key (`keys.hosts.elbaf-sky-n100`) | `~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key` on the Mac | The SSH host key of the N100. agenix uses it on the N100 to decrypt the secrets. |
+
+The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi password at the first boot. Keep a backup of the host key. If you lose it, make a new key with `just n100-host-key`, update `secrets/keys.nix`, and run `agenix --rekey`.
 
 ## Procedure
 
-### 1. Make the USB stick
+### 1. Prepare the repo
+
+1. Set `wifiSsid` in `hosts/elbaf-sky-n100/network.nix`.
+2. Put the Wi-Fi password in the secret. Write one line: `psk_home=<password>`.
+
+   ```sh
+   cd secrets && agenix -e n100-wifi.age
+   ```
+
+3. Make a password hash for `sudo`:
+
+   ```sh
+   nix run nixpkgs#mkpasswd -- -m yescrypt
+   ```
+
+4. Put the hash in the secret. Write the hash on one line.
+
+   ```sh
+   cd secrets && agenix -e n100-admin-password.age
+   ```
+
+5. Run `just check`.
+
+### 2. Make the USB stick
 
 1. Download the NixOS minimal ISO for `x86_64-linux` from <https://nixos.org/download>.
 2. Find the USB disk with `diskutil list`. In the next steps, `diskN` is that disk.
@@ -45,12 +85,24 @@ This guide installs NixOS on the N100 Mini PC from this repo. The host runs AdGu
    sudo dd if=nixos-minimal-*.iso of=/dev/rdiskN bs=4m status=progress
    ```
 
-### 2. Boot the installer on the N100
+### 3. Boot the installer on the N100
 
-1. Connect the Ethernet cable, the monitor, the keyboard, and the USB stick.
+1. Connect the monitor, the keyboard, and the USB stick.
 2. Push **Del** at power on. Turn off Secure Boot.
 3. Boot from the USB stick.
-4. Add your SSH key for the `nixos` user:
+4. Join the Wi-Fi:
+
+   ```sh
+   sudo systemctl start wpa_supplicant
+   wpa_cli
+   > add_network 0
+   > set_network 0 ssid "<ssid>"
+   > set_network 0 psk "<password>"
+   > enable_network 0
+   > quit
+   ```
+
+5. Add your SSH key for the `nixos` user:
 
    ```sh
    mkdir -p ~/.ssh
@@ -58,10 +110,10 @@ This guide installs NixOS on the N100 Mini PC from this repo. The host runs AdGu
    ```
 
    If the N100 cannot reach GitHub, set a password with `passwd`.
-5. Get the IP address with `ip -br a`.
-6. Find the disk name with `lsblk`. Make sure that `hosts/elbaf-sky-n100/disk.nix` uses the same device.
+6. Get the IP address with `ip -br a`.
+7. Find the disk with `lsblk`. Make sure that `hosts/elbaf-sky-n100/disk.nix` uses the same device. The default is `/dev/sda`.
 
-### 3. Install NixOS from the Mac
+### 4. Install NixOS from the Mac
 
 1. Run the install. Replace `<ip>` with the IP address of the N100:
 
@@ -71,66 +123,18 @@ This guide installs NixOS on the N100 Mini PC from this repo. The host runs AdGu
 
 2. Type `yes` when the recipe asks. nixos-anywhere then does these steps:
    - It erases and partitions the disk with disko.
+   - It copies the host key to `/etc/ssh/`.
    - It builds the system on the N100.
    - It writes `hosts/elbaf-sky-n100/hardware-configuration.nix` on the Mac.
    - It reboots the N100.
 3. Remove the USB stick.
 4. Commit `hosts/elbaf-sky-n100/hardware-configuration.nix`.
 
-### 4. Check the DNS server
+### 5. Check the system
 
-1. Open `http://<ip>` in a browser. The AdGuard Home web UI shows.
-2. Send a query to the N100:
-
-   ```sh
-   dig @<ip> example.com
-   dig @<ip> doubleclick.net
-   ```
-
-   The second query returns `0.0.0.0`.
-
-### 5. Set the router
-
-1. Give the N100 a DHCP reservation on the ISP router.
-2. Set the N100 as the only DNS server in the DHCP settings of the ISP router.
-3. If the router announces its own IPv6 DNS server, disable IPv6 on the LAN side.
-
-### 6. Turn on DoH, DoT, and DoQ
-
-1. In Cloudflare, add an `A` record from `dns.taoquangne.com` to the IP address of the N100. Set the proxy to off (DNS only).
-2. Make a Cloudflare API token with the `Zone:DNS:Edit` permission for `taoquangne.com` only.
-3. Get the host key of the N100:
-
-   ```sh
-   ssh-keyscan -t ed25519 <ip>
-   ```
-
-4. Add the key to `secrets/secrets.nix`:
-
-   ```nix
-   n100 = "ssh-ed25519 AAAA...";
-   "cloudflare-dns.age".publicKeys = [xluffy n100];
-   ```
-
-5. Make the secret. Write one line: `CLOUDFLARE_DNS_API_TOKEN=<token>`.
-
-   ```sh
-   cd secrets && agenix -e cloudflare-dns.age
-   ```
-
-6. Set `custom.dns.tls.enable = true;` in `hosts/elbaf-sky-n100/default.nix`.
-7. Deploy the change:
-
-   ```sh
-   just n100-deploy <ip>
-   ```
-
-8. Test DoH and DoT:
-
-   ```sh
-   curl -s -H 'accept: application/dns-json' 'https://dns.taoquangne.com/dns-query?name=example.com&type=A'
-   kdig -d @dns.taoquangne.com +tls example.com
-   ```
+1. Log in: `ssh xluffy-zzbot@<ip>`.
+2. Make sure that `sudo -v` asks for the password from step 1.
+3. Give the N100 a DHCP reservation on the ISP router.
 
 ## Change the Configuration
 
@@ -138,7 +142,31 @@ This guide installs NixOS on the N100 Mini PC from this repo. The host runs AdGu
 2. Run `just check`.
 3. Run `just n100-deploy <ip>`.
 
-To go back to the previous system, run `nixos-rebuild switch --rollback` on the N100.
+To go back to the previous system, select an older generation in the boot menu, or run `sudo nixos-rebuild switch --rollback` on the N100.
+
+## Hardening
+
+| Area | Settings |
+|---|---|
+| Boot | The boot menu editor is off. Nobody can add `init=/bin/sh` at boot. |
+| Kernel | `kptr_restrict`, `dmesg_restrict`, no unprivileged BPF, `ptrace_scope=1`, no SysRq, no kexec (`protectKernelImage`). |
+| Kernel modules | Blocks rare network protocols, rare file systems, FireWire, Thunderbolt, and Bluetooth. |
+| Network | No redirects, no source routes, `rp_filter`, and SYN cookies. The firewall opens only port 22. |
+| SSH | Keys only. `root` cannot log in with a password. Only `root` and `xluffy-zzbot` can log in. No forwarding. |
+| Users | Nix owns all users (`mutableUsers = false`). `root` has no password. `sudo` needs the password and works only for `wheel`. |
+| Mounts | `/boot` and `/boot/efi`: `nosuid`, `nodev`, `noexec`. `/home`: `nosuid`, `nodev`. |
+| Nix | Only `wheel` can use the Nix daemon. Only `root` is a trusted user. |
+| Other | No core dumps, no default packages, and `/tmp` is cleaned at boot. |
+
+## Tweaks
+
+- `thermald` controls the Intel CPU temperature.
+- `fstrim` runs each week for the SSD.
+- zram swap uses 25% of the RAM.
+- journald keeps 500M of logs for 1 month.
+- Suspend and hibernation are off.
+- Wi-Fi power saving is off, so that each answer does not get extra delay.
+- Nix removes generations older than 14 days each week and deduplicates the store.
 
 ## Home Manager on the N100
 
@@ -150,6 +178,6 @@ nix run home-manager/release-26.05 -- switch --flake .#xluffy-zzbot@elbaf-sky-n1
 
 ## Known Limits
 
-- The AdGuard Home web UI has no login. Only devices on the LAN can open it.
-- Nix owns the AdGuard Home configuration. The service drops changes from the web UI at the next restart.
+- `just n100-deploy` logs in as `root` with the SSH key.
+- Physical access to the box is out of scope. The disk is not encrypted.
 - The network uses DHCP. The N100 needs a DHCP reservation on the router.

@@ -1,5 +1,13 @@
 let
-  xluffy = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII6gzw6c40c8zowzZ6nR8iRwsYy0qg2sNvro09nFtTzF";
+  keys = import ./keys.nix;
+  inherit (keys.users) xluffy;
+  n100 = keys.hosts.elbaf-sky-n100;
 in {
   "deepseek.age".publicKeys = [xluffy];
+
+  # elbaf-sky-n100 (NixOS). See docs/017-guide-n100-nixos.md.
+  # Content: psk_home=<Wi-Fi password>
+  "n100-wifi.age".publicKeys = [xluffy n100];
+  # Content: the hash from `mkpasswd -m yescrypt`, or `!` for no password login.
+  "n100-admin-password.age".publicKeys = [xluffy n100];
 }

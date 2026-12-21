@@ -209,8 +209,9 @@ When the DNS host stops, DNS stops for all devices. To decrease this risk:
 ## Open Questions
 
 1. Which model is the ISP router? Can it change the DHCP DNS server, disable DHCP, or disable IPv6 on the LAN?
-2. Will the repo add `nixosConfigurations` for the N100, with Home Manager as a NixOS module or as a separate configuration?
-3. Does the N100 run other services now that the NixOS install must keep?
+2. Does the N100 need a static IP address in NixOS, or is a DHCP reservation on the ISP router enough?
+
+The install procedure is in [017-guide-n100-nixos.md](017-guide-n100-nixos.md). The repo adds `nixosConfigurations.elbaf-sky-n100`. Home Manager stays a separate configuration.
 
 ## References
 

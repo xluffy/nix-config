@@ -23,6 +23,12 @@
       url = "github:ryantm/agenix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Declarative disk layout. nixos-anywhere uses it to install NixOS hosts.
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -33,6 +39,7 @@
     home-manager,
     nix-index-database,
     agenix,
+    disko,
     ...
   }: let
     # Shared config for nixpkgs imports
@@ -157,6 +164,17 @@
             };
             custom.ssh.identityFile = "~/.ssh/id_ed25519";
           }
+        ];
+      };
+    };
+
+    # NixOS hosts. Install: `just n100-install <ip>`. Deploy: `just n100-deploy <ip>`.
+    nixosConfigurations = {
+      elbaf-sky-n100 = nixpkgs.lib.nixosSystem {
+        modules = [
+          disko.nixosModules.disko
+          agenix.nixosModules.default
+          ./hosts/elbaf-sky-n100
         ];
       };
     };

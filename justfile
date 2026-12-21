@@ -93,6 +93,33 @@ app-run:
 list:
   home-manager packages
 
+# Boot the N100 from the NixOS minimal ISO and add your SSH key for the nixos user first.
+# The N100 builds the system, so the Mac does not need a Linux builder.
+# Install NixOS on the N100 from scratch. This ERASES the disk in hosts/elbaf-sky-n100/disk.nix.
+n100-install ip:
+  #!/usr/bin/env bash
+  set -uo pipefail
+  readonly TARGET="nixos@{{ip}}"
+  readonly HW_FILE="hosts/elbaf-sky-n100/hardware-configuration.nix"
+  printf '%s\n' "Disks on ${TARGET}:"
+  ssh "${TARGET}" lsblk -d -o NAME,SIZE,MODEL || exit
+  printf '%s\n' "disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/disk.nix)"
+  read -r -p "ERASE this disk and install NixOS on ${TARGET}? Type 'yes': " answer
+  [[ "${answer}" == "yes" ]] || { printf '%s\n' "Stopped." >&2; exit 1; }
+  nix run --inputs-from . nixpkgs#nixos-anywhere -- \
+    --flake ".#elbaf-sky-n100" \
+    --target-host "${TARGET}" \
+    --build-on remote \
+    --generate-hardware-config nixos-generate-config "${HW_FILE}" || exit
+  printf '\n%s\n' "Done. Commit ${HW_FILE}, then remove the USB stick."
+
+# Apply the NixOS configuration to the N100. The N100 builds the system.
+n100-deploy ip:
+  nix run --inputs-from . nixpkgs#nixos-rebuild -- switch \
+    --flake ".#elbaf-sky-n100" \
+    --target-host "root@{{ip}}" \
+    --build-host "root@{{ip}}"
+
 gc-dry-run:
   nix-collect-garbage --delete-older-than 2d --dry-run
 

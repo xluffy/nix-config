@@ -14,7 +14,7 @@ just bootstrap
 just switch
 ```
 
-![diff](./docs/diff.png)
+![diff](./docs/images/diff.png)
 
 ## Structure
 
@@ -70,12 +70,14 @@ See the [fork release guide](https://github.com/xluffy/flux-markdown/blob/master
 | Doc | Topic |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Full architecture, directory layout, conventions |
-| [docs/macOS.md](docs/macOS.md) | macOS-specific setup |
-| [docs/ubuntu.md](docs/ubuntu.md) | Ubuntu/NixOS setup |
-| [docs/atuin.md](docs/atuin.md) | Atuin shell history (setup, sync, troubleshooting) |
-| [docs/dev-env.md](docs/dev-env.md) | Development environment details |
-| [docs/pi-deepseek.md](docs/pi-deepseek.md) | Pi coding agent with DeepSeek |
-| [docs/edge.md](docs/edge.md) | Nixpkgs edge/unstable usage |
-| [docs/bookmarks.md](docs/bookmarks.md) | Browser bookmarks |
-| [docs/NixOS.md](docs/NixOS.md) | NixOS-specific notes |
-| [docs/coding-agents.md](docs/coding-agents.md) | Personal experience with coding agents (Claude Code, Pi, OpenCode, etc.) |
+| [docs/006-dns-adblock-research.md](docs/006-dns-adblock-research.md) | DNS ad blocker research for the Mac mini |
+| [docs/007-guide-macos.md](docs/007-guide-macos.md) | macOS-specific setup |
+| [docs/008-guide-ubuntu.md](docs/008-guide-ubuntu.md) | Ubuntu/NixOS setup |
+| [docs/009-guide-nixos.md](docs/009-guide-nixos.md) | NixOS-specific notes |
+| [docs/010-guide-dev-env.md](docs/010-guide-dev-env.md) | Development environment details |
+| [docs/011-guide-atuin.md](docs/011-guide-atuin.md) | Atuin shell history (setup, sync, troubleshooting) |
+| [docs/012-guide-pi-deepseek.md](docs/012-guide-pi-deepseek.md) | Pi coding agent with DeepSeek |
+| [docs/013-guide-edge.md](docs/013-guide-edge.md) | Nixpkgs edge/unstable usage |
+| [docs/014-guide-kage.md](docs/014-guide-kage.md) | kage |
+| [docs/015-notes-coding-agents.md](docs/015-notes-coding-agents.md) | Personal experience with coding agents (Claude Code, Pi, OpenCode, etc.) |
+| [docs/016-notes-bookmarks.md](docs/016-notes-bookmarks.md) | Browser bookmarks |

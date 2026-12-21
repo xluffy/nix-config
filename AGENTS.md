@@ -24,7 +24,7 @@ Home Manager configuration for macOS (MacBook Pro, aarch64-darwin) and Ubuntu/Ni
 │   ├── deepseek.age
 │   └── README.md
 ├── bin/                      # bootstrap.sh, check-eval.sh
-└── docs/                     # macOS.md, ubuntu.md, edge.md, dev-env.md, NixOS.md, pi-deepseek.md, bookmarks.md
+└── docs/                     # NNN-guide-*.md, NNN-notes-*.md, NNN-*-research.md, images/
                               # NNN-*.md: 000-* master docs, NNN-spec-* specs (composer input assist), images/NNN-*.png
 ```
 

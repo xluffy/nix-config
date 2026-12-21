@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply macOS defaults. Install Nix first. See docs/macOS.md.
+# Apply macOS defaults. Install Nix first. See docs/007-guide-macos.md.
 
 defaults write com.apple.screencapture type jpg
 # do not open previous previewed files (e.g. PDFs) when opening a new one

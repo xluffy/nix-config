@@ -9,6 +9,5 @@
     pkgs-unstable.llama-cpp
     llm-agents.antigravity-cli
     pi
-    pkgs.gitingest
   ];
 }

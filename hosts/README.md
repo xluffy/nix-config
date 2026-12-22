@@ -45,4 +45,3 @@ Key Requirements:
 
 - https://blog.patshead.com/2024/04/two-weeks-using-the-jellyfin-streaming-media-system.html
 - https://blog.patshead.com/2025/06/is-a-4-bay-usb-sata-disk-enclosure-a-good-option-for-your-nas-storage.html
-

@@ -8,7 +8,6 @@
     awscli2
     conftest
     docker-client
-    eksctl
     kubectl
     kubectx
     kubernetes-helm

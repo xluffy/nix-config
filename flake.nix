@@ -11,11 +11,11 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
-    omp = {
-      url = "github:can1357/oh-my-pi/v19.2.1";
-      # Share nixpkgs-unstable with the rest of the config.
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
+    # omp = {
+    #   url = "github:can1357/oh-my-pi/v19.2.1";
+    #   # Share nixpkgs-unstable with the rest of the config.
+    #   inputs.nixpkgs.follows = "nixpkgs-unstable";
+    # };
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
@@ -38,7 +38,7 @@
     nixpkgs-unstable,
     llm-agents,
     pi,
-    omp,
+    # omp,
     home-manager,
     nix-index-database,
     nix-vscode-extensions,
@@ -86,7 +86,7 @@
         modules =
           [
             ./home-manager/home.nix
-            omp.homeManagerModules.default
+            # omp.homeManagerModules.default
             nix-index-database.homeModules.nix-index
             agenix.homeManagerModules.default
             {

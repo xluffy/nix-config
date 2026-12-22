@@ -34,7 +34,6 @@ in {
           awk = "goawk";
           bcat = "bat";
           cd = "z";
-          # cc = "claude --permission-mode auto --model claude-opus-5-5[1m]";
           cc = "pi";
           gg = "pi";
           # gg = "agy";

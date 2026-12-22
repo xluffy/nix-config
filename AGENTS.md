@@ -113,7 +113,7 @@ Minimal custom extensions in `home-manager/config/pi/extensions/`:
 ### Policy
 
 - All markdown output (docs, specs, implementation plans, tasks, README files) must follow ASD-STE100 Simplified Technical English: short sentences (max 20/25 words), active voice, approved verb forms only, no em dashes, minimize semicolons, one topic per sentence, consistent terminology
-- This policy is enforced via `APPEND_SYSTEM.md` (pi, opencode, omp) and `CLAUDE.md` (claudecode)
+- This policy is enforced via `APPEND_SYSTEM.md` (pi, opencode, omp)
 - Prompts stay under 200 lines. Skills only for recurring, narrow, well-defined problems
 - No third-party extensions — if it's not in this repo, it's not needed
 

@@ -1,0 +1,102 @@
+// Zed key bindings. Home Manager links this file to ~/.config/zed/keymap.json.
+// Leader is space, the same as AstroNvim (nvim/lua/lazy_setup.lua).
+[
+  {
+    "context": "vim_mode == insert",
+    "bindings": {
+      // AstroNvim better-escape
+      "j k": "vim::NormalBefore",
+      "j j": "vim::NormalBefore"
+    }
+  },
+  {
+    "context": "Editor && vim_mode == normal && !menu",
+    "bindings": {
+      // Buffers
+      "] b": "pane::ActivateNextItem",
+      "[ b": "pane::ActivatePreviousItem",
+      "space c": "pane::CloseActiveItem",
+      "space b d": "pane::CloseActiveItem",
+      "space w": "workspace::Save",
+      "space q": "pane::CloseAllItems",
+
+      // Find (Telescope)
+      "space f f": "file_finder::Toggle",
+      "space f w": "pane::DeploySearch",
+      "space f b": "tab_switcher::Toggle",
+      "space f o": "projects::OpenRecent",
+      "space f c": "buffer_search::Deploy",
+
+      // Explorer
+      "space e": "project_panel::ToggleFocus",
+      "space o": "project_panel::ToggleFocus",
+
+      // Comment
+      "space /": "editor::ToggleComments",
+
+      // LSP
+      "space l f": "editor::Format",
+      "space l a": "editor::ToggleCodeActions",
+      "space l r": "editor::Rename",
+      "space l s": "outline::Toggle",
+      "space l S": "project_symbols::Toggle",
+      "space l d": "editor::Hover",
+      "space l D": "diagnostics::Deploy",
+      "] d": "editor::GoToDiagnostic",
+      "[ d": "editor::GoToPreviousDiagnostic",
+
+      // Git
+      "space g g": "git_panel::ToggleFocus",
+      "space g d": "git::Diff",
+      "] g": "editor::GoToHunk",
+      "[ g": "editor::GoToPreviousHunk",
+
+      // Splits
+      "|": "pane::SplitRight",
+      "\\": "pane::SplitDown",
+
+      // Terminal
+      "space t f": "terminal_panel::ToggleFocus",
+
+      // Toggles
+      "space u w": "editor::ToggleSoftWrap",
+      "space u n": "editor::ToggleLineNumbers"
+    }
+  },
+  {
+    "context": "Editor && vim_mode == visual && !menu",
+    "bindings": {
+      "space /": "editor::ToggleComments"
+    }
+  },
+  {
+    // Window moves, the same as AstroNvim Ctrl+h/j/k/l
+    "context": "Dock || Terminal || Editor",
+    "bindings": {
+      "ctrl-h": "workspace::ActivatePaneLeft",
+      "ctrl-j": "workspace::ActivatePaneDown",
+      "ctrl-k": "workspace::ActivatePaneUp",
+      "ctrl-l": "workspace::ActivatePaneRight"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      // AstroNvim F7 toggles the terminal
+      "f7": "terminal_panel::ToggleFocus"
+    }
+  },
+  {
+    // Vim-style moves in the project panel
+    "context": "ProjectPanel && not_editing",
+    "bindings": {
+      "space e": "workspace::ToggleLeftDock",
+      "a": "project_panel::NewFile",
+      "A": "project_panel::NewDirectory",
+      "r": "project_panel::Rename",
+      "d": "project_panel::Delete",
+      "l": "project_panel::Open",
+      "h": "project_panel::CollapseSelectedEntry"
+    }
+  }
+]

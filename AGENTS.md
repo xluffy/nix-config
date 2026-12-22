@@ -15,9 +15,9 @@ Home Manager configuration for macOS (MacBook Pro, aarch64-darwin) and Ubuntu/Ni
 │   ├── home.nix              # Main HM config: programs, nix-index, llm-agents, pi-agent
 │   ├── modules/
 │   │   ├── core/             # ca.nix, dev.nix, cli.nix, gui.nix, font.nix, nix.nix, dev-php.nix, dev-llm.nix, dev-db.nix, dev-ops.nix, dev-terraform.nix
-│   │   ├── programs/         # git.nix, tmux.nix, fzf.nix, ssh.nix, 1password.nix, common.nix, pi.nix, omp.nix, karabiner.nix
+│   │   ├── programs/         # git.nix, tmux.nix, fzf.nix, ssh.nix, 1password.nix, common.nix, pi.nix, omp.nix, karabiner.nix, zed.nix
 │   │   └── shell/            # bash.nix, function.sh, inputrc, prompt configs
-│   └── config/               # Raw configs: .npmrc, iterm2.json, kube_config.age, pi/
+│   └── config/               # Raw configs: .npmrc, iterm2.json, kube_config.age, pi/, nvim/, zed/
 ├── hosts/                    # Host-specific notes (README.md)
 ├── secrets/
 │   ├── secrets.nix           # Agenix decryption mapping

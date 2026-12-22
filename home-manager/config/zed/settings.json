@@ -1,0 +1,48 @@
+// Zed settings. Home Manager links this file to ~/.config/zed/settings.json.
+// The link is read-only. Edit this file in the repo, then run `just switch`.
+// Values follow home-manager/config/nvim (AstroNvim).
+{
+  "vim_mode": true,
+  "vim": {
+    "use_smartcase_find": true,
+    "toggle_relative_line_numbers": true
+  },
+  "relative_line_numbers": "enabled",
+  "soft_wrap": "editor_width",
+  "cursor_blink": false,
+  "scroll_beyond_last_line": "one_page",
+  "vertical_scroll_margin": 4,
+
+  "theme": {
+    "mode": "dark",
+    "light": "Gruvbox Light",
+    "dark": "Gruvbox Dark Hard"
+  },
+  "icon_theme": "Material Icon Theme",
+  "project_panel": { "dock": "left" },
+  "buffer_font_family": "JetBrainsMono Nerd Font",
+  "buffer_font_size": 14,
+  "ui_font_size": 15,
+
+  "format_on_save": "on",
+  "inlay_hints": { "enabled": false },
+  "telemetry": { "diagnostics": false, "metrics": false },
+
+  // Same language packs as astrocommunity in nvim/lua/community.lua.
+  // Go, Rust, Python, TypeScript, Bash, and Markdown are built in.
+  "auto_install_extensions": {
+    "nord": true,
+    "material-icon-theme": true,
+    "nix": true,
+    "php": true,
+    "terraform": true,
+    "toml": true
+  },
+
+  "languages": {
+    "Nix": {
+      "formatter": { "external": { "command": "alejandra", "arguments": ["--quiet", "-"] } }
+    },
+    "HTML": { "tab_size": 2, "hard_tabs": false }
+  }
+}

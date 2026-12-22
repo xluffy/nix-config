@@ -17,13 +17,13 @@ bats tests/pkgs.bats
 
 ## Files
 
-| File | Purpose |
-|---|---|
-| `pkgs/kage.nix` | `buildGoModule` derivation (v0.3.3) |
-| `pkgs/default.nix` | Package registry — maps `kage` to `callPackage ./kage.nix` |
-| `overlays/default.nix` | `additions` / `additionsUnstable` overlays |
-| `tests/pkgs.bats` | Evaluation tests (11 cases) |
-| `flake.nix` | Wires `additionsUnstable` overlay with `pkgsUnstable` |
+| File                   | Purpose                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| `pkgs/kage.nix`        | `buildGoModule` derivation (v0.3.3)                        |
+| `pkgs/default.nix`     | Package registry — maps `kage` to `callPackage ./kage.nix` |
+| `overlays/default.nix` | `additions` / `additionsUnstable` overlays                 |
+| `tests/pkgs.bats`      | Evaluation tests (11 cases)                                |
+| `flake.nix`            | Wires `additionsUnstable` overlay with `pkgsUnstable`      |
 
 ## How it works
 

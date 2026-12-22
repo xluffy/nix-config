@@ -42,7 +42,7 @@ Use the native macOS Keychain to store the secret securely with zero plaintext f
    "apiKey": "!security find-generic-password -s 'deepseek-api-key' -w"
    ```
 
-   *(Note: The first time `pi` runs, macOS will ask you to approve terminal/application access to the Keychain item, which is a one-time prompt.)*
+   _(Note: The first time `pi` runs, macOS will ask you to approve terminal/application access to the Keychain item, which is a one-time prompt.)_
 
 ### Option C: 1Password CLI (`op`) with TTL Caching
 
@@ -53,6 +53,7 @@ If you use 1Password to manage secrets, use the `cached-op.sh` wrapper to avoid 
    ```json
    "apiKey": "!~/.pi/cached-op.sh 'op://private/deepseek-api-key/credential' 4"
    ```
+
    This caches the key for 4 hours (configurable). Subsequent calls within the TTL use the cache.
 
 ### Option D: Plaintext File (Ubuntu Server, No 1Password CLI)
@@ -114,7 +115,7 @@ If you prefer to load keys via your environment (e.g., using `direnv` and `.envr
    ```json
    "apiKey": "DEEPSEEK_API_KEY"
    ```
-   *(Note the lack of `$` or `{}`. `pi` will check if the string corresponds to an environment variable name and load its value.)*
+   _(Note the lack of `$` or `{}`. `pi` will check if the string corresponds to an environment variable name and load its value.)_
 2. Define the key in your local, un-tracked shell variables (e.g., `.envrc.local` or a local shell setup):
    ```bash
    export DEEPSEEK_API_KEY="your-deepseek-api-key"

@@ -30,19 +30,19 @@ This specification comes from a source-code study of Pi. The implementation is i
 
 The extension uses the dictionary model of [005-spec-pi-dictionary-autocomplete.md](005-spec-pi-dictionary-autocomplete.md). It does not use the N-gram engine, NSSpellChecker, or SmolLM.
 
-| Item | Current engine |
-|---|---|
-| Method | A bigram model over a fixed English dictionary |
-| Words | SCOWLv2 size 70, American spelling, approximately 105,000 words |
-| Word frequencies | wordfreq 3.1.1 |
-| Context | The previous word (Norvig web bigrams), and the dictionary words earlier in the draft |
-| Learning | None. The model does not read the prompt history. |
-| Data on disk | `config.json` with the on or off choice. Optional `corpus.tsv.gz` from `just pi-corpus`, outside git. |
-| Process | The Pi process. A query takes less than 1 ms, so the extension does not use a worker thread. |
-| Platform | All hosts. `pi.nix` installs the extension on the macOS hosts and on the x86_64-linux host. |
-| Load time at start | 199 ms |
-| Memory | 71 MB of JavaScript heap |
-| Time for one query | 147 µs median, 399 µs p90, 844 µs maximum |
+| Item               | Current engine                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------- |
+| Method             | A bigram model over a fixed English dictionary                                                        |
+| Words              | SCOWLv2 size 70, American spelling, approximately 105,000 words                                       |
+| Word frequencies   | wordfreq 3.1.1                                                                                        |
+| Context            | The previous word (Norvig web bigrams), and the dictionary words earlier in the draft                 |
+| Learning           | None. The model does not read the prompt history.                                                     |
+| Data on disk       | `config.json` with the on or off choice. Optional `corpus.tsv.gz` from `just pi-corpus`, outside git. |
+| Process            | The Pi process. A query takes less than 1 ms, so the extension does not use a worker thread.          |
+| Platform           | All hosts. `pi.nix` installs the extension on the macOS hosts and on the x86_64-linux host.           |
+| Load time at start | 199 ms                                                                                                |
+| Memory             | 71 MB of JavaScript heap                                                                              |
+| Time for one query | 147 µs median, 399 µs p90, 844 µs maximum                                                             |
 
 Note: The measurement used Node.js 24.22.2 on the MacBook Pro host, on 2026-12-02. It made 2,000 `complete()` calls with short drafts and 1,700-character drafts.
 

@@ -60,6 +60,7 @@ Initialize your local gitignored environment variables so `just` and `direnv` kn
 ```bash
 cp .envrc.local.example .envrc.local
 ```
+
 Edit `.envrc.local` and set your HM_FLAKE_ATTR to match your Ubuntu host name in `flake.nix` (e.g., `quang.van.nguyen@ubuntu` or `xluffy@ubuntu`):
 
 ```bash
@@ -92,6 +93,7 @@ This command compiles the server profile (no GUI packages like 1Password GUI, ka
 ### 3. Verify Shell & Activation
 
 Verify that home-manager activated correctly:
+
 ```bash
 home-manager packages
 ```
@@ -110,4 +112,5 @@ If you are agent forwarding from your macOS host, or have 1Password CLI configur
 mkdir -p ~/.1password
 ln -sf $SSH_AUTH_SOCK ~/.1password/agent.sock
 ```
+
 This ensures seamless SSH agent and Git signing integration!

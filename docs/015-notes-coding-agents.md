@@ -158,13 +158,13 @@ The [built-in registry](https://github.com/can1357/oh-my-pi/blob/81e1d8927a3c16c
 The local `minimal-commands.ts` extension uses an allowlist. Every unlisted slash command stays hidden and blocked.
 New built-ins, extension commands, and `/skill:<name>` commands remain disabled until added.
 
-| Group | Enabled commands |
-|---|---|
-| Core | `/login`, `/logout`, `/model`, `/switch`, `/effort`, `/settings`, `/setup`, `/hotkeys`, `/quit`, `/exit`, `/restart` |
-| Sessions | `/new`, `/clear`, `/resume`, `/session`, `/pin`, `/handoff`, `/export` |
-| Agents | `/todo`, `/jobs` |
-| Diagnostics | `/usage`, `/stats` |
-| Local templates | `/audit-me`, `/code-review`, `/git-ci`, `/grill-me`, `/manual-review`, `/show-me`, `/spec-quick`, `/spec-workflow` |
+| Group           | Enabled commands                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Core            | `/login`, `/logout`, `/model`, `/switch`, `/effort`, `/settings`, `/setup`, `/hotkeys`, `/quit`, `/exit`, `/restart` |
+| Sessions        | `/new`, `/clear`, `/resume`, `/session`, `/pin`, `/handoff`, `/export`                                               |
+| Agents          | `/todo`, `/jobs`                                                                                                     |
+| Diagnostics     | `/usage`, `/stats`                                                                                                   |
+| Local templates | `/audit-me`, `/code-review`, `/git-ci`, `/grill-me`, `/manual-review`, `/show-me`, `/spec-quick`, `/spec-workflow`   |
 
 The allowlist also accepts the aliases `/models`, `/providers`, and `/q`.
 `/handoff` uses OMP's session-handoff command. Built-in `/review` stays disabled.

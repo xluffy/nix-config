@@ -35,21 +35,21 @@ The user writes prompts in English and wants to prevent spelling errors. The N-g
 
 ## Dictionaries
 
-| Dictionary               | Source                                                                 | Content                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Base dictionary          | SCOWLv2 release 2026.02.25, size 70, American spelling                 | The words. Only correct spellings. Contractions such as "don't" and "it's" are included. |
-| Frequencies              | wordfreq 3.1.1                                                         | The frequency of each word. Words without a frequency are removed.                       |
-| Word pairs               | Norvig web bigram counts                                               | P(word \| previous word), and P(word \| sentence start).                                 |
-| Corpus file (optional)   | The sources in a corpus file of the user, in the groups `infra`, `technical`, and `mine` | Shares of SCOWL words and word pair probabilities from prose. The file is not in git.   |
+| Dictionary             | Source                                                                                   | Content                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Base dictionary        | SCOWLv2 release 2026.02.25, size 70, American spelling                                   | The words. Only correct spellings. Contractions such as "don't" and "it's" are included. |
+| Frequencies            | wordfreq 3.1.1                                                                           | The frequency of each word. Words without a frequency are removed.                       |
+| Word pairs             | Norvig web bigram counts                                                                 | P(word \| previous word), and P(word \| sentence start).                                 |
+| Corpus file (optional) | The sources in a corpus file of the user, in the groups `infra`, `technical`, and `mine` | Shares of SCOWL words and word pair probabilities from prose. The file is not in git.    |
 
 The base dictionary is always present. The corpus file is optional. When the corpus file exists, the extension adds it to the base at load time. The base files do not change.
 
 The build script `build-dictionary.py` is one Python script, and `uv` runs it. The script writes the gzip files with a fixed time stamp. Thus the same data gives the same files. The script keeps the downloads in `~/.cache/pi-word-autocomplete/`. Pi does not read this directory. The script has two commands:
 
-| Command | Recipe | Output |
-|---|---|---|
-| `base` | None. Run `./build-dictionary.py base` in the extension directory. | `dictionary.tsv.gz` and `bigrams.tsv.gz` in the extension directory, in git. Approximately 105,000 words. |
-| `corpus FILE` | `just pi-corpus FILE` | `corpus.tsv.gz` in `~/.pi/agent/word-autocomplete/`, outside git. |
+| Command       | Recipe                                                             | Output                                                                                                    |
+| ------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `base`        | None. Run `./build-dictionary.py base` in the extension directory. | `dictionary.tsv.gz` and `bigrams.tsv.gz` in the extension directory, in git. Approximately 105,000 words. |
+| `corpus FILE` | `just pi-corpus FILE`                                              | `corpus.tsv.gz` in `~/.pi/agent/word-autocomplete/`, outside git.                                         |
 
 The `corpus.toml` in the extension directory is a placeholder with no sources. The user keeps the real corpus file outside git.
 
@@ -64,10 +64,10 @@ The `corpus` command counts the sources with the rules of the prose gate and of 
 
 The file `corpus.tsv.gz` has three kinds of rows:
 
-| Row | Columns | Value |
-|---|---|---|
-| Weight | `#corpus_weight`, `s` | `corpus_weight` from the corpus file, from 0 to 1 |
-| Word | case form, share | The share of the word in the corpus counts |
+| Row       | Columns                          | Value                                                                                      |
+| --------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Weight    | `#corpus_weight`, `s`            | `corpus_weight` from the corpus file, from 0 to 1                                          |
+| Word      | case form, share                 | The share of the word in the corpus counts                                                 |
 | Word pair | previous word, word, probability | `c(v w) / (c(v) + pair_floor)`, only for pairs with a weighted count of `min_pair` or more |
 
 When Pi starts, the extension adds the corpus file to the base:
@@ -98,11 +98,11 @@ The suffix is the rest of the case form. After a prefix with only capitals, the 
 
 ## Data on disk
 
-| File                                  | Location                         | Content                               |
-| ------------------------------------- | -------------------------------- | ------------------------------------- |
-| `dictionary.tsv.gz`, `bigrams.tsv.gz` | Extension directory, in git      | Public data                           |
-| `config.json`                         | `~/.pi/agent/word-autocomplete/` | The on or off choice                  |
-| `corpus.tsv.gz` (optional)            | `~/.pi/agent/word-autocomplete/` | Counts from the corpus of the user    |
+| File                                  | Location                         | Content                            |
+| ------------------------------------- | -------------------------------- | ---------------------------------- |
+| `dictionary.tsv.gz`, `bigrams.tsv.gz` | Extension directory, in git      | Public data                        |
+| `config.json`                         | `~/.pi/agent/word-autocomplete/` | The on or off choice               |
+| `corpus.tsv.gz` (optional)            | `~/.pi/agent/word-autocomplete/` | Counts from the corpus of the user |
 
 The extension writes only `config.json`. The user builds `corpus.tsv.gz` with `just pi-corpus`.
 

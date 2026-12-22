@@ -18,21 +18,21 @@ tags:
 
 This document is the master document for the prose-assistance features of the prompt composer: Word Autocomplete, Composer Predictions, and Autocorrect (with its companion, Typo Detection). It holds the shared terms and rules. Each feature has its own spec document. The specs define the user-visible contracts, algorithms, runtime flows, failure modes, and constants needed to re-implement these features in another codebase.
 
-| Feature | Setting | Default | Platform | Source of the suggestion |
-|---|---|---|---|---|
-| Word Autocomplete | `spelling.autocomplete` | `auto` | All (`apple` engine is macOS only) | Local engines that learn from the user |
-| Composer Predictions | `composer.predictions` | on | All | The active language model of the session |
-| Autocorrect | `spelling.autocorrect` | off | macOS only | The macOS spell checker |
-| Typo Detection | `spelling.typoDetection` | on | macOS only | The macOS spell checker |
+| Feature              | Setting                  | Default | Platform                           | Source of the suggestion                 |
+| -------------------- | ------------------------ | ------- | ---------------------------------- | ---------------------------------------- |
+| Word Autocomplete    | `spelling.autocomplete`  | `auto`  | All (`apple` engine is macOS only) | Local engines that learn from the user   |
+| Composer Predictions | `composer.predictions`   | on      | All                                | The active language model of the session |
+| Autocorrect          | `spelling.autocorrect`   | off     | macOS only                         | The macOS spell checker                  |
+| Typo Detection       | `spelling.typoDetection` | on      | macOS only                         | The macOS spell checker                  |
 
 ## Documents
 
-| Document | Content |
-|---|---|
-| [001-spec-word-autocomplete.md](001-spec-word-autocomplete.md) | Word Autocomplete: engines, word provider, background service, learning |
-| [002-spec-composer-predictions.md](002-spec-composer-predictions.md) | Composer Predictions: side-channel request, reply processing, restore |
-| [003-spec-autocorrect.md](003-spec-autocorrect.md) | Autocorrect and Typo Detection: the macOS spell checker |
-| [004-spec-pi-word-autocomplete.md](004-spec-pi-word-autocomplete.md) | The port of Word Autocomplete to the Pi coding agent |
+| Document                                                                         | Content                                                                        |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [001-spec-word-autocomplete.md](001-spec-word-autocomplete.md)                   | Word Autocomplete: engines, word provider, background service, learning        |
+| [002-spec-composer-predictions.md](002-spec-composer-predictions.md)             | Composer Predictions: side-channel request, reply processing, restore          |
+| [003-spec-autocorrect.md](003-spec-autocorrect.md)                               | Autocorrect and Typo Detection: the macOS spell checker                        |
+| [004-spec-pi-word-autocomplete.md](004-spec-pi-word-autocomplete.md)             | The port of Word Autocomplete to the Pi coding agent                           |
 | [005-spec-pi-dictionary-autocomplete.md](005-spec-pi-dictionary-autocomplete.md) | The Pi word autocomplete with an English dictionary only, for correct spelling |
 
 ## Terms
@@ -83,12 +83,12 @@ The composer shows one ghost text at a time. When more than one source has a gho
 
 ### The accept keys
 
-| Key | Default binding | Action |
-|---|---|---|
-| Tab | `tab` | Accept the composer prediction, open the prediction-alternatives popup (when the draft already matches one of multiple choices), or accept the word completion with a provisional space. |
-| Right | `right`, `ctrl+f` | When no text selection is active, accept the composer prediction or accept the word completion without a space. |
-| Spelling replacements | `ctrl+.` | List up to 10 macOS spelling replacement candidates for the misspelled word at the caret (requires `spelling.typoDetection`). |
-| Undo | `ctrl+-`, `ctrl+_` | Revert the last edit, including an autocorrection or spelling replacement. |
+| Key                   | Default binding    | Action                                                                                                                                                                                   |
+| --------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tab                   | `tab`              | Accept the composer prediction, open the prediction-alternatives popup (when the draft already matches one of multiple choices), or accept the word completion with a provisional space. |
+| Right                 | `right`, `ctrl+f`  | When no text selection is active, accept the composer prediction or accept the word completion without a space.                                                                          |
+| Spelling replacements | `ctrl+.`           | List up to 10 macOS spelling replacement candidates for the misspelled word at the caret (requires `spelling.typoDetection`).                                                            |
+| Undo                  | `ctrl+-`, `ctrl+_` | Revert the last edit, including an autocorrection or spelling replacement.                                                                                                               |
 
 ## Comparison of the Word Autocomplete engines
 
@@ -97,25 +97,25 @@ This section compares the three engines of Word Autocomplete. For the full engin
 - The NSSpellChecker column describes the `apple` engine. This engine calls `completionsForPartialWordRange:inString:language:inSpellDocumentWithTag:`.
 - The SmolLM column describes SmolLM alone. The `smollm` setting blends SmolLM with N-gram.
 
-| Criterion | N-gram (`ngram`, `auto`) | NSSpellChecker (`apple`) | SmolLM (`smollm`) |
-|---|---|---|---|
-| Method | A word trigram model. It blends counts from the prompt history with a static web prior. | The macOS spell checker returns an ordered list of dictionary words for the prefix. The engine shows the first word that is longer than the prefix. | A local language model (SmolLM2-135M, `Q8_0`). A best-first search over tokens finds the most probable word. |
-| Time for one query | Less than 10 µs (design target). | 1.8 ms median, 3.2 ms p90, 7.2 ms maximum (measured, refer to the note below). | Up to 20 single-token forward passes, plus a prefill of new context tokens. The spec gives no latency figure. |
-| Money cost | None. It runs locally. | None. It is part of macOS. | None. It runs locally. The model has the Apache-2.0 license. |
-| Download | None. The web prior (~2.6 MB, zstd) is in the binary. | None. | ~147 MB from Hugging Face on first use. |
-| Memory | ~50 MB for each engine instance (estimate from spec 004). | No dictionary in the agent process. The macOS spelling service holds the dictionary. | ~145 MB of weights, plus the KV cache. The blend also loads N-gram. |
-| CPU and GPU | One engine thread. | One AppKit thread. Each query is an XPC call to the macOS spelling service. | The Metal GPU on macOS. On other platforms, a pool of up to 8 CPU threads. |
-| Data on disk | A snapshot of word counts from the prompts, and `cursor.json`. | None. | `memory.json` with the text of recent prompts, and the model files. |
-| Platform | All. | macOS only. Other platforms fall back to N-gram. | All. |
-| Ready at first use | Yes. The first open also reads the prompt history. | Yes. | No. N-gram serves until the download is complete and verified. |
-| Context | The two words before the prefix, plus recency caches over the draft and the last 20 prompts. | The current line up to the caret. The list order changes with the words before the prefix (observed, not documented by Apple). | Up to 656 UTF-16 units of the draft, plus up to 2,500 UTF-16 units of recent prompts. |
-| Vocabulary of the user | Learned from the prompt history. A first open also reads the Claude Code and Codex history one time. | Not learned. Technical words get no completion (observed: `kube` and `lara` return an empty list). | The weights do not change. Recent prompts in the context give some user words to the model. |
-| Spelling of the suggestion | The engine can learn repeated typing errors. Spelling hygiene decreases this risk. | Dictionary words only. | No dictionary check. The model can complete a word that is not in a dictionary. |
-| Confidence score | A calibrated probability. The show threshold is `0.15`. | The API returns no score. The engine sets `1.0`, or `0.25` for a finished word. | The probability of the word among all completions of the prefix. The show threshold is `0.15`. |
-| Keystrokes saved (replay of 400 held-out prompts) | 32.4 % | Not measured. | 37.7 % alone. 39.6 % in the blend. |
-| Wrong ghost texts for each 100 words | 88.3 at the threshold `0.15`. | Not measured. | Not measured. |
-| Languages | The web prior is English. Personal counts accept all scripts. | All languages of the macOS spell checker. | Mainly English. |
-| Size of the implementation | Medium to high: model, range trees, case channel, hygiene, and snapshot. | Low: a native wrapper and one AppKit thread. | High: tokenizer, inference runtime, token healing, search, and verified download. |
+| Criterion                                         | N-gram (`ngram`, `auto`)                                                                             | NSSpellChecker (`apple`)                                                                                                                            | SmolLM (`smollm`)                                                                                             |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Method                                            | A word trigram model. It blends counts from the prompt history with a static web prior.              | The macOS spell checker returns an ordered list of dictionary words for the prefix. The engine shows the first word that is longer than the prefix. | A local language model (SmolLM2-135M, `Q8_0`). A best-first search over tokens finds the most probable word.  |
+| Time for one query                                | Less than 10 µs (design target).                                                                     | 1.8 ms median, 3.2 ms p90, 7.2 ms maximum (measured, refer to the note below).                                                                      | Up to 20 single-token forward passes, plus a prefill of new context tokens. The spec gives no latency figure. |
+| Money cost                                        | None. It runs locally.                                                                               | None. It is part of macOS.                                                                                                                          | None. It runs locally. The model has the Apache-2.0 license.                                                  |
+| Download                                          | None. The web prior (~2.6 MB, zstd) is in the binary.                                                | None.                                                                                                                                               | ~147 MB from Hugging Face on first use.                                                                       |
+| Memory                                            | ~50 MB for each engine instance (estimate from spec 004).                                            | No dictionary in the agent process. The macOS spelling service holds the dictionary.                                                                | ~145 MB of weights, plus the KV cache. The blend also loads N-gram.                                           |
+| CPU and GPU                                       | One engine thread.                                                                                   | One AppKit thread. Each query is an XPC call to the macOS spelling service.                                                                         | The Metal GPU on macOS. On other platforms, a pool of up to 8 CPU threads.                                    |
+| Data on disk                                      | A snapshot of word counts from the prompts, and `cursor.json`.                                       | None.                                                                                                                                               | `memory.json` with the text of recent prompts, and the model files.                                           |
+| Platform                                          | All.                                                                                                 | macOS only. Other platforms fall back to N-gram.                                                                                                    | All.                                                                                                          |
+| Ready at first use                                | Yes. The first open also reads the prompt history.                                                   | Yes.                                                                                                                                                | No. N-gram serves until the download is complete and verified.                                                |
+| Context                                           | The two words before the prefix, plus recency caches over the draft and the last 20 prompts.         | The current line up to the caret. The list order changes with the words before the prefix (observed, not documented by Apple).                      | Up to 656 UTF-16 units of the draft, plus up to 2,500 UTF-16 units of recent prompts.                         |
+| Vocabulary of the user                            | Learned from the prompt history. A first open also reads the Claude Code and Codex history one time. | Not learned. Technical words get no completion (observed: `kube` and `lara` return an empty list).                                                  | The weights do not change. Recent prompts in the context give some user words to the model.                   |
+| Spelling of the suggestion                        | The engine can learn repeated typing errors. Spelling hygiene decreases this risk.                   | Dictionary words only.                                                                                                                              | No dictionary check. The model can complete a word that is not in a dictionary.                               |
+| Confidence score                                  | A calibrated probability. The show threshold is `0.15`.                                              | The API returns no score. The engine sets `1.0`, or `0.25` for a finished word.                                                                     | The probability of the word among all completions of the prefix. The show threshold is `0.15`.                |
+| Keystrokes saved (replay of 400 held-out prompts) | 32.4 %                                                                                               | Not measured.                                                                                                                                       | 37.7 % alone. 39.6 % in the blend.                                                                            |
+| Wrong ghost texts for each 100 words              | 88.3 at the threshold `0.15`.                                                                        | Not measured.                                                                                                                                       | Not measured.                                                                                                 |
+| Languages                                         | The web prior is English. Personal counts accept all scripts.                                        | All languages of the macOS spell checker.                                                                                                           | Mainly English.                                                                                               |
+| Size of the implementation                        | Medium to high: model, range trees, case channel, hygiene, and snapshot.                             | Low: a native wrapper and one AppKit thread.                                                                                                        | High: tokenizer, inference runtime, token healing, search, and verified download.                             |
 
 Note: The NSSpellChecker times come from 200 calls with 4-letter and 5-letter prefixes on the MacBook Pro host (aarch64-darwin), on 2026-12-02. A JXA script made the calls. Thus the times include the overhead of the JXA bridge.
 

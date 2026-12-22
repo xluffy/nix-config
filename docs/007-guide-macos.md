@@ -25,10 +25,10 @@ Do the steps in sequence. Use the default macOS Terminal app.
 
 Each host in `flake.nix` has a fixed user name. The macOS account short name must be the same.
 
-|Machine|`HM_FLAKE_ATTR`|macOS user name|
-|---|---|---|
-|MacBook Pro|`quang.van.nguyen@Nguyens-MacBook-Pro.local`|`quang.van.nguyen`|
-|Mac mini|`quangne@Quangs-Mac-mini`|`quangne`|
+| Machine     | `HM_FLAKE_ATTR`                              | macOS user name    |
+| ----------- | -------------------------------------------- | ------------------ |
+| MacBook Pro | `quang.van.nguyen@Nguyens-MacBook-Pro.local` | `quang.van.nguyen` |
+| Mac mini    | `quangne@Quangs-Mac-mini`                    | `quangne`          |
 
 Run this command and compare the result with the table:
 
@@ -190,11 +190,13 @@ just switch
 The following manual System Preferences settings must be configured through the GUI as they are not automatable:
 
 ### Appearance
+
 - Auto mode
 - Sidebar icon size -> "Medium"
 - Show Scroll Bars -> "When scrolling"
 
 ### Dock
+
 - Remove most applications from Dock
 - Automatic Hide -> Enabled
 - Smaller Dock size
@@ -203,12 +205,14 @@ The following manual System Preferences settings must be configured through the 
 - Battery -> "Show Percentage"
 
 ### Security & Hardware
+
 - Touch ID -> Configured
 - Trackpad -> Tap to Click -> Enabled
 - Trackpad -> Point & Click -> Look up & data detectors -> Off
 - Trackpad -> More Gestures -> Notification Centre -> Off
 
 ### Keyboard & Input
+
 - Key repeat rate -> Fast
 - Delay until repeat -> Short
 - Text Input:
@@ -227,9 +231,11 @@ The following manual System Preferences settings must be configured through the 
 - Input Sources -> Disable all except English layout
 
 ### Mission Control
+
 - Hot Corners -> Disable all
 
 ### Finder
+
 - General:
   - New Finder windows show -> `[Downloads]`
   - Show these items on the desktop -> Disable all
@@ -244,9 +250,11 @@ The following manual System Preferences settings must be configured through the 
   - View -> Show Preview (e.g. image files) -> Enabled
 
 ### Security and Privacy
+
 - Turn on FileVault
 - Add your browser to "Screen Recording" permissions
 
 ### Storage
+
 - Remove Garage Band & Sound Library
 - Remove iMovie

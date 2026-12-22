@@ -6,17 +6,17 @@ Atuin replaces bash's native history with an SQLite-backed, auto-deduplicated hi
 
 ## Benefits Over Bash Native History
 
-| Concern | Bash Native | Atuin |
-|---|---|---|
-| **Storage** | Flat text file (`~/.bash_history`) | SQLite database (`~/.local/share/atuin/history.db`) |
-| **Dedup** | `ignoredups` only prevents consecutive in-session dupes; cross-session dupes accumulate forever | SQLite enforces unique entries automatically |
-| **Search** | `Ctrl-R` (reverse-i-search) — one match at a time, prefix only | Full-text fuzzy search TUI with preview, stats, and context |
-| **Cross-shell sync** | `history -a; history -n` appends duplicates, file grows unbounded | Atomic SQLite transactions, no duplicates |
-| **Cross-machine sync** | Manual `scp` or none | `scp` the single SQLite file between machines |
-| **Timestamps** | `HISTTIMEFORMAT` embeds epoch lines in text file | Native timestamp column in SQLite |
-| **Stats** | `history \| awk` hacks | Built-in: `atuin stats`, top commands, time-of-day heatmaps |
-| **Session context** | None | Tracks exit code, duration, CWD, host, session |
-| **File size** | Grows linearly, no bound | B-tree index, constant-factor overhead |
+| Concern                | Bash Native                                                                                     | Atuin                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Storage**            | Flat text file (`~/.bash_history`)                                                              | SQLite database (`~/.local/share/atuin/history.db`)         |
+| **Dedup**              | `ignoredups` only prevents consecutive in-session dupes; cross-session dupes accumulate forever | SQLite enforces unique entries automatically                |
+| **Search**             | `Ctrl-R` (reverse-i-search) — one match at a time, prefix only                                  | Full-text fuzzy search TUI with preview, stats, and context |
+| **Cross-shell sync**   | `history -a; history -n` appends duplicates, file grows unbounded                               | Atomic SQLite transactions, no duplicates                   |
+| **Cross-machine sync** | Manual `scp` or none                                                                            | `scp` the single SQLite file between machines               |
+| **Timestamps**         | `HISTTIMEFORMAT` embeds epoch lines in text file                                                | Native timestamp column in SQLite                           |
+| **Stats**              | `history \| awk` hacks                                                                          | Built-in: `atuin stats`, top commands, time-of-day heatmaps |
+| **Session context**    | None                                                                                            | Tracks exit code, duration, CWD, host, session              |
+| **File size**          | Grows linearly, no bound                                                                        | B-tree index, constant-factor overhead                      |
 
 ---
 
@@ -63,12 +63,14 @@ Atuin intercepts bash's `preexec`/`precmd` hooks via its bash integration script
 ```
 
 Search modes (`search_mode`):
+
 - `fuzzy` — skim/fzf-style fuzzy matching (default)
 - `prefix` — classic bash `Ctrl-R` behavior
 - `fulltext` — substring match
 - `skim` — skim-style scoring
 
 Filter modes (`filter_mode`):
+
 - `global` — search all history from all directories (default)
 - `host` — this machine only
 - `session` — current shell session only
@@ -174,8 +176,9 @@ Make sure you imported history: `atuin import bash`. Check the DB: `atuin stats`
 Atuin caches the DB in memory. `exec bash` to reload, or just start typing — `Ctrl-R` reopens the TUI with fresh data.
 
 **Tab to edit does not work (empties the command line)?**
-This occurs on macOS if you are using the system default `/bin/bash` which is **version 3.2.57** (released in 2006). Atuin's command injection relies on `READLINE_LINE` and `READLINE_POINT` variables, which are only supported in **Bash 4.0+**. 
+This occurs on macOS if you are using the system default `/bin/bash` which is **version 3.2.57** (released in 2006). Atuin's command injection relies on `READLINE_LINE` and `READLINE_POINT` variables, which are only supported in **Bash 4.0+**.
 To fix this, permanently change your default login shell to the Nix-installed Bash 5.2+:
+
 1. Whitelist the Nix Bash binary path:
    ```bash
    echo "$HOME/.nix-profile/bin/bash" | sudo tee -a /etc/shells
@@ -214,6 +217,7 @@ settings = {
 ```
 
 With this setting:
+
 - Atuin pastes the selected command into your prompt (like normal Ctrl-R)
 - You press Enter manually — bash handles execution normally
 - `__atuin_accept_line` never runs, no stty juggling, no error
@@ -242,6 +246,7 @@ stty() {
 ```
 
 How it works:
+
 - `stty -g` (read): stdout passes through normally → `ATUIN_STTY=$(stty -g)` still works
 - `stty "$SETTINGS"` (write, success): silent (no output)
 - `stty "$SETTINGS"` (write, known noise): error suppressed
@@ -249,7 +254,7 @@ How it works:
 - Exit codes preserved for all cases
 
 To switch back to `enter_accept = true`:
+
 1. Add the wrapper above to `modules/shell/function.sh`
 2. Set `enter_accept = true` in `modules/programs/atuin.nix`
 3. Run `just switch`
-

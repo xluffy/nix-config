@@ -12,7 +12,6 @@
     # ./omp.nix
     ./opencode.nix
     ./neovim.nix
-    ./vscode.nix
     ./karabiner.nix
   ];
 }

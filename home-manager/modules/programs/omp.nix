@@ -14,6 +14,7 @@
   # The bundled /review command shadows a template named review, so review.md becomes /code-review.
   prompts =
     lib.genAttrs [
+      "arch-map"
       "audit-me"
       "git-ci"
       "grill-me"

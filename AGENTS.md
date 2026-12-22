@@ -90,6 +90,7 @@ Live in `home-manager/config/pi/prompts/` (HM links them into the `prompts/` dir
 - `grill-me.md` — Stress-test a plan/design/document through relentless Q&A
 - `audit-me.md` — Audit code/documents against defined criteria
 - `handoff.md` — Handoff context between sessions
+- `arch-map.md` — Deep scan the repo and build an interactive HTML page of its architecture
 
 ### Skills
 

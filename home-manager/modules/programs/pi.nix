@@ -17,6 +17,7 @@
       "skills/laravel-helper/SKILL.md"
       "skills/nix-config-helper/SKILL.md"
       "skills/nix-helper/SKILL.md"
+      "prompts/arch-map.md"
       "prompts/audit-me.md"
       "prompts/review.md"
       "prompts/git-ci.md"

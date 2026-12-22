@@ -9,9 +9,8 @@
     ./ssh.nix
     ./tmux.nix
     ./pi.nix
-    ./omp.nix
+    # ./omp.nix
     ./opencode.nix
-    ./claude.nix
     ./neovim.nix
     ./vscode.nix
     ./karabiner.nix

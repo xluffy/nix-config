@@ -1,8 +1,9 @@
 /**
  * Colorful footer
  *
- * Left:  ~/project git:branch± | ● profile:work · pro · me@company.com · 5h 45% 7d 12% · Claude Opus 5.5 (high) | ↑1.2k ↓340 R5.1k W2.0k | $0.03
- * Right: [####.........] 40% (128K)
+ * Nerd Font glyphs (see editor/icons.ts):
+ * Left:  <folder> ~/project <sep> <branch> main <dirty> <sep> <profile> work · pro · <email> me@company.com · <usage> 5h 45% 7d 12% · <model> Claude Opus 5.5 <bulb> high <sep> <up>1.2k <down>340 <db>5.1k <save>2.0k <sep> <$>0.03
+ * Right: a progress bar of 10 glyphs, 40% (128K)
  *
  * The pi shell function sets PI_PROFILE and gives each profile its own agent directory,
  * so each profile has its own Anthropic login. The email belongs to that login.
@@ -13,6 +14,7 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { type AccountEvent, fmtUsage } from "./accounts.js";
+import { ICON, progressBar } from "./editor/icons.ts";
 
 type Rgb = { r: number; g: number; b: number };
 
@@ -129,33 +131,34 @@ export default function (pi: ExtensionAPI) {
         },
         invalidate() {},
         render(width: number): string[] {
-          const sep = theme.fg("dim", " | ");
+          const sep = theme.fg("dim", ` ${ICON.separator} `);
 
           // -- Left: path + git + profile/account/model + tokens + cost --
           const cwd = shortenCwd(ctx.cwd);
           const slash = cwd.lastIndexOf("/");
-          const pathStr = slash >= 0
+          const pathStr = theme.fg("accent", `${ICON.folder} `) + (slash >= 0
             ? theme.fg("dim", cwd.slice(0, slash + 1)) + theme.fg("accent", theme.bold(cwd.slice(slash + 1)))
-            : theme.fg("accent", theme.bold(cwd));
+            : theme.fg("accent", theme.bold(cwd)));
 
           const branch = footerData.getGitBranch();
           const branchStr = branch
-            ? theme.fg(dirty ? "warning" : "success", `git:${branch}${dirty ? "±" : ""}`)
+            ? theme.fg(dirty ? "warning" : "success", `${ICON.branch} ${branch}${dirty ? ` ${ICON.dirty}` : ""}`)
             : "";
 
           const model = ctx.model;
           const isAnthropic = model?.provider === "anthropic";
-          const modelLabel = model ? `${model.name}${thinking !== "off" ? ` (${thinking})` : ""}` : "none";
+          const modelLabel = `${ICON.model} ${model ? `${model.name}${thinking !== "off" ? ` ${ICON.thinking} ${thinking}` : ""}` : "none"}`;
+          const profileIcon = profile === "work" ? ICON.work : profile === "personal" ? ICON.personal : ICON.user;
           const profileColor = profile === "work" ? "warning" : "success";
           const planPct = account.usage?.max ?? 0;
           const usageStr = isAnthropic && account.usage
-            ? theme.bold(theme.fg(planPct >= 98 ? "error" : planPct >= 80 ? "warning" : "dim", fmtUsage(account.usage)))
+            ? theme.bold(theme.fg(planPct >= 98 ? "error" : planPct >= 80 ? "warning" : "dim", `${ICON.usage} ${fmtUsage(account.usage)}`))
             : "";
           const profileStr = [
             theme.bold(theme.fg(profileColor, [
-              `● profile:${profile}`,
+              `${profileIcon} ${profile}`,
               isAnthropic ? account.name : undefined,
-              isAnthropic ? email : undefined,
+              isAnthropic && email ? `${ICON.email} ${email}` : undefined,
             ].filter(Boolean).join(" · "))),
             usageStr,
             theme.bold(theme.fg(profileColor, modelLabel)),
@@ -175,14 +178,14 @@ export default function (pi: ExtensionAPI) {
             }
           }
           const tokParts = [
-            theme.fg("syntaxKeyword", `\u2191${fmt(tokIn)}`),
-            theme.fg("syntaxFunction", `\u2193${fmt(tokOut)}`),
+            theme.fg("syntaxKeyword", `${ICON.input} ${fmt(tokIn)}`),
+            theme.fg("syntaxFunction", `${ICON.output} ${fmt(tokOut)}`),
           ];
-          if (cacheR > 0) tokParts.push(theme.fg("syntaxVariable", `R${fmt(cacheR)}`));
-          if (cacheW > 0) tokParts.push(theme.fg("syntaxType", `W${fmt(cacheW)}`));
+          if (cacheR > 0) tokParts.push(theme.fg("syntaxVariable", `${ICON.cacheRead} ${fmt(cacheR)}`));
+          if (cacheW > 0) tokParts.push(theme.fg("syntaxType", `${ICON.cacheWrite} ${fmt(cacheW)}`));
           const tokStr = tokParts.join(" ");
 
-          const costStr = theme.fg("warning", cost < 0.01 ? `$${cost.toFixed(4)}` : `$${cost.toFixed(2)}`);
+          const costStr = theme.fg("warning", `${ICON.cost} ${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)}`);
 
           const left = [pathStr, branchStr, profileStr, tokStr, costStr].filter(Boolean).join(sep);
 
@@ -190,13 +193,8 @@ export default function (pi: ExtensionAPI) {
           const usage = ctx.getContextUsage();
           const pct = usage?.percent ?? 0;
           const color = lerp(pct / 100, CTX_STOPS);
-          const BARS = 10;
-          const filled = Math.round((pct / 100) * BARS);
-          const bar = rgb("[", color)
-            + rgb("#".repeat(filled), color)
-            + theme.fg("dim", ".".repeat(BARS - filled))
-            + rgb("] ", color)
-            + rgb(`${Math.round(pct)}%`, color);
+          const bar = progressBar(pct / 100, 10, (t) => rgb(t, color), (t) => theme.fg("dim", t))
+            + rgb(` ${Math.round(pct)}%`, color);
           const ctxWin = model?.contextWindow ? theme.fg("dim", ` (${fmtCtx(model.contextWindow)})`) : "";
           const right = bar + ctxWin;
 

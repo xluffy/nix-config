@@ -86,7 +86,8 @@ Notes:
 
 | File                  | Content                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------ |
-| `index.ts`            | The extension and the custom editor.                                                       |
+| `index.ts`            | The extension: it loads the model and adds `/autocomplete`.                                |
+| `state.ts`            | The model of the process, and the ghost text for the caret.                                |
 | `model.ts`            | The word model: dictionary, word pairs, and the words earlier in the draft.                |
 | `dictionary.ts`       | Loads the base files and the corpus file, and adds the corpus to the base.                 |
 | `prose.ts`            | The prose gate and the code-region mask.                                                   |
@@ -95,6 +96,8 @@ Notes:
 | `build-dictionary.py` | The tool for `just pi-corpus` (corpus file) and `./build-dictionary.py base` (base files).  |
 | `corpus.toml`         | A placeholder corpus file: the format, the settings, and the groups. It has no sources.    |
 | `preview.ts`          | The tool for `just pi-dictionary-preview`.                                                 |
+
+The composer editor in `../editor/composer.ts` draws the ghost text and handles Tab and Right. Pi allows only one editor component, so the editor is in a separate directory.
 
 ## Tests
 

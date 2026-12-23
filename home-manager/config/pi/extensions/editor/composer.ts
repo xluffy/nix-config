@@ -3,7 +3,13 @@
  * word autocomplete (../word-autocomplete/).
  */
 import { CustomEditor } from "@earendil-works/pi-coding-agent";
-import { getKeybindings, renderFakeCursor, type TuiMouseEvent, visibleWidth } from "@earendil-works/pi-tui";
+import {
+	type AutocompleteProvider,
+	getKeybindings,
+	renderFakeCursor,
+	type TuiMouseEvent,
+	visibleWidth,
+} from "@earendil-works/pi-tui";
 import { injectGhost } from "../word-autocomplete/ghost.ts";
 import { ProseGate } from "../word-autocomplete/prose.ts";
 import { suggest } from "../word-autocomplete/state.ts";
@@ -50,6 +56,20 @@ export class ComposerEditor extends CustomEditor {
 		if (ghost) lines = injectGhost(lines, ghost, { start: FAKE_START, end: FAKE_END }, visibleWidth, this.getPaddingX());
 		if (!framed) return lines;
 		return frame(lines, this.#rows(), color, color(bold(bashMode ? ICON.bash : ICON.prompt)));
+	}
+
+	/**
+	 * Pi removes the `@` of a file completion from the text. The items carry `trigger: "@"`.
+	 * Drop the trigger, so that `@file.md` + Tab keeps the `@`.
+	 */
+	override setAutocompleteProvider(provider: AutocompleteProvider): void {
+		const wrapped: AutocompleteProvider = Object.create(provider);
+		wrapped.getSuggestions = async (...args) => {
+			const result = await provider.getSuggestions(...args);
+			if (!result) return result;
+			return { ...result, items: result.items.map(({ trigger: _, ...item }) => item) };
+		};
+		super.setAutocompleteProvider(wrapped);
 	}
 
 	override handleMouse(event: TuiMouseEvent) {

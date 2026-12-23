@@ -45,7 +45,7 @@ in {
       agentFiles)
     agentDirs)
     // {
-      # Shared by both profiles (models.json apiKey commands) and the opencode wrapper.
+      # Shared by both profiles (models.json apiKey commands).
       ".pi/cached-op.sh" = {
         source = src + "/cached-op.sh";
         executable = true;

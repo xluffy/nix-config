@@ -4,18 +4,17 @@ date: 2026-11-06
 tags:
   - coding-agents
   - pi-agent
-  - opencode
   - claudecode
 ---
 
 # Coding Agents
 
-All coding agents in this repo share a common writing policy: all markdown output must follow ASD-STE100 Simplified Technical English. This policy is enforced via `APPEND_SYSTEM.md` (pi-agent, opencode) and `CLAUDE.md` (claudecode).
+All coding agents in this repo share a common writing policy: all markdown output must follow ASD-STE100 Simplified Technical English. This policy is enforced via `APPEND_SYSTEM.md` (pi-agent) and `CLAUDE.md` (claudecode).
 
 The same files also contain a diagram rule. Write each diagram as Mermaid code in an HTML comment. Put an image link after the comment.
 Run `mermaid-drawio <document>.md` to render the PNG files with the draw.io web theme. The package is in `pkgs/mermaid-drawio/`. Its `CHANGELOG.md` records the history.
 
-You might be wondering why I have so many coding agents in this repo. I have `claudecode`, `pi-agent`, `opencode`,
+You might be wondering why I have so many coding agents in this repo. I have `claudecode`, `pi-agent`,
 and a few others (`codex`, `cursor`, `antigravity-cli`). The last three are mostly for testing and are used very rarely.
 
 ## Why so many?
@@ -63,37 +62,7 @@ of typos, Pi rewrites it into a clear, structured form and shows it to me. That 
 that the agent, the model, and I all share the same understanding. If Pi got it wrong, I just correct it in the
 next prompt until we're aligned. I don't know what this soft skill is called, but it's excellent.
 
-I honestly have nothing to complain about, and Pi remains my primary coding agent. That said, I'm always curious
-to try new things - which brings me to OpenCode.
-
-## OpenCode
-
-I recently watched this video: [**OpenCode Creator: Why Open-Source AI Models
-Dominate**](https://www.youtube.com/watch?v=3C2wWsKXY3c)
-
-Madison (Baseten) interviewed Dax Raad, the co-founder of OpenCode.
-
-I've actually followed both Madison and Dax on Twitter for quite some time and often read their posts.
-
-I've known about Madison since before the AI era. I don't remember exactly when I started following her, but
-my first impression was that she was a very talented engineer (and yes, she's also very pretty - I'm just being
-honest 😄). I remember reading several of her engineering and product blog posts, which were very well written,
-and that's what made me follow her on Twitter.
-
-After watching the interview, I came away with a very positive impression of both Dax and OpenCode. I thought,
-"Why not give OpenCode a try?" So I decided to onboard it.
-
-My experience after about 30 minutes of reading the documentation, watching the interview, and using OpenCode:
-
-- The documentation is more extensive than Pi's, but it's still easy enough to read. The configuration is a
-  little more complicated.
-- I prefer Pi's prompt-template system, while OpenCode seems to rely only on skills, like most other coding
-  agents.
-- I really like OpenCode's TUI. It looks modern, clean, and lightweight without being overly complicated.
-- The animations are smooth and enjoyable.
-- After watching the interview and browsing their website, I realized they're building more than just a coding
-  agent. They also have projects like Zen and Go, and I think their product vision and business model are quite
-  interesting.
+I honestly have nothing to complain about, and Pi remains my primary coding agent.
 
 ## antigravity-cli
 
@@ -103,5 +72,5 @@ isn't as good as the free version of ChatGPT.
 
 Sometimes I use `antigravity-cli` for code review with Gemini Pro - that's about the only case where I reach for it.
 
-That's my current lineup. Pi for daily work, OpenCode for exploration, and the rest for specific needs. Different
+That's my current lineup. Pi for daily work and the rest for specific needs. Different
 tools for different jobs.

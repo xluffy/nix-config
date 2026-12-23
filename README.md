@@ -79,5 +79,5 @@ See the [fork release guide](https://github.com/xluffy/flux-markdown/blob/master
 | [docs/012-guide-pi-deepseek.md](docs/012-guide-pi-deepseek.md) | Pi coding agent with DeepSeek |
 | [docs/013-guide-edge.md](docs/013-guide-edge.md) | Nixpkgs edge/unstable usage |
 | [docs/014-guide-kage.md](docs/014-guide-kage.md) | kage |
-| [docs/015-notes-coding-agents.md](docs/015-notes-coding-agents.md) | Personal experience with coding agents (Claude Code, Pi, OpenCode, etc.) |
+| [docs/015-notes-coding-agents.md](docs/015-notes-coding-agents.md) | Personal experience with coding agents (Claude Code, Pi, and others) |
 | [docs/016-notes-bookmarks.md](docs/016-notes-bookmarks.md) | Browser bookmarks |

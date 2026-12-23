@@ -9,7 +9,6 @@
     ./ssh.nix
     ./tmux.nix
     ./pi.nix
-    ./opencode.nix
     ./neovim.nix
     ./zed.nix
     ./karabiner.nix

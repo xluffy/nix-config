@@ -113,13 +113,3 @@ pi() {
   fi
 }
 
-# omp() {
-#   case "$PWD" in
-#     "$HOME"/code/work|"$HOME"/code/work/*)
-#       command omp --profile work --config "$HOME/.omp/minimal.yml" --config "$HOME/.omp/profile-status.yml" "$@"
-#       ;;
-#     *)
-#       command omp --profile personal --config "$HOME/.omp/minimal.yml" --config "$HOME/.omp/profile-status.yml" "$@"
-#       ;;
-#   esac
-# }

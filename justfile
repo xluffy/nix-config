@@ -108,7 +108,6 @@ check-eval:
 
 test:
   bats tests/
-  # bun test tests/omp-commands.test.ts
   bun test tests/word-autocomplete.test.ts tests/editor-frame.test.ts
 
 fix:

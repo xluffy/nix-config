@@ -18,11 +18,12 @@ import { ICON, progressBar } from "./editor/icons.ts";
 
 type Rgb = { r: number; g: number; b: number };
 
+// Ayu Dark: green #AAD94C, yellow #FFB454, orange #FF8F40, red #D95757.
 const CTX_STOPS: Rgb[] = [
-  { r: 52, g: 199, b: 89 },
-  { r: 255, g: 214, b: 10 },
-  { r: 255, g: 159, b: 10 },
-  { r: 255, g: 69, b: 58 },
+  { r: 170, g: 217, b: 76 },
+  { r: 255, g: 180, b: 84 },
+  { r: 255, g: 143, b: 64 },
+  { r: 217, g: 87, b: 87 },
 ];
 
 // Claude Code's account endpoint: answers an Anthropic OAuth token with its account.

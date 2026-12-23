@@ -34,8 +34,8 @@ export const BAR = {
 	rightFull: "\uee05",
 } as const;
 
-/** The border color of the composer editor: Catppuccin Mocha mauve (#cba6f7). */
-export const BORDER_RGB = { r: 203, g: 166, b: 247 };
+/** The border color of the composer editor: Ayu Dark purple (#D2A6FF). */
+export const BORDER_RGB = { r: 210, g: 166, b: 255 };
 
 export const rgb = (text: string, { r, g, b }: { r: number; g: number; b: number }) =>
 	`\x1b[38;2;${r};${g};${b}m${text}\x1b[39m`;

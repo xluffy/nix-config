@@ -12,6 +12,7 @@
       "models.json"
       "APPEND_SYSTEM.md"
       "README.md"
+      "themes/ayu-dark.json"
       "skills/bash-scripting/SKILL.md"
       "skills/data-charts/SKILL.md"
       "skills/laravel-helper/SKILL.md"

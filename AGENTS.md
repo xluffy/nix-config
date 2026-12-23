@@ -65,6 +65,7 @@ Managed via `home-manager/modules/programs/pi.nix` and `home-manager/config/pi/`
 - `models.json` — custom model definitions (deepseek, mimo, claude)
 - `APPEND_SYSTEM.md` — system-level policy appended to every pi session (no em dashes, minimize semicolons)
 - `cached-op.sh` — cached operation helper
+- `themes/ayu-dark.json` - the active pi theme (Ayu Dark palette)
 
 ### Profiles
 

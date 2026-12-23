@@ -1,4 +1,6 @@
 {
+  config,
+  lib,
   pkgs,
   pkgs-unstable,
   hasGUI ? true,
@@ -25,5 +27,19 @@
   targets.darwin = pkgs.lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     linkApps.enable = false;
     copyApps.enable = true;
+  };
+
+  # Start oh-my-token at login. `open` starts the app through LaunchServices and
+  # only brings it to the front when it already runs.
+  launchd.agents.oh-my-token = lib.mkIf (hasGUI && pkgs.stdenv.hostPlatform.isDarwin) {
+    enable = true;
+    config = {
+      ProgramArguments = [
+        "/usr/bin/open"
+        "-a"
+        "${config.home.homeDirectory}/${config.targets.darwin.copyApps.directory}/oh-my-token.app"
+      ];
+      RunAtLoad = true;
+    };
   };
 }

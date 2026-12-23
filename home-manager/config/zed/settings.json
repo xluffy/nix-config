@@ -15,8 +15,8 @@
 
   "theme": {
     "mode": "dark",
-    "light": "Gruvbox Light",
-    "dark": "Gruvbox Dark Hard"
+    "light": "Ayu Light",
+    "dark": "Ayu Dark"
   },
   "icon_theme": "Material Icon Theme",
   "project_panel": { "dock": "left" },

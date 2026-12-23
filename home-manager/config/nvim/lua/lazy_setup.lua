@@ -16,7 +16,7 @@ require("lazy").setup({
 } --[[@as LazySpec]], {
   -- Configure any other `lazy.nvim` configuration options here
   lockfile = vim.fn.stdpath("state") .. "/lazy-lock.json", -- keep lockfile out of config dir (not tracked by git)
-  install = { colorscheme = { "astrotheme", "habamax" } },
+  install = { colorscheme = { "ayu-dark", "astrotheme", "habamax" } },
   ui = { backdrop = 100 },
   performance = {
     rtp = {

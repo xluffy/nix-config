@@ -1,6 +1,6 @@
 ---
 title: "oh-my-token Changelog"
-date: 2026-12-18
+date: 2026-12-23
 tags:
   - oh-my-token
   - changelog
@@ -229,6 +229,15 @@ Read this file to understand the app and to build your own version.
 - `shell.nix` uses the nixpkgs input of the root flake in `flake.lock`.
 - Before this change, `shell.nix` used the `<nixpkgs>` channel, which supplies Swift 5.8.
 - `Package.swift` needs Swift 5.10. Thus `swift build` failed in the old shell.
+
+### Start at login
+
+- A Home Manager launchd agent starts the app at login.
+- The agent lives in `home-manager/modules/core/gui.nix`.
+- The agent runs `/usr/bin/open -a` on the app copy in `~/Applications/Home Manager Apps/`.
+- The `copyApps` path stays the same after each rebuild.
+- When the app already runs, `open` does not start a second instance.
+- Only macOS hosts with a GUI get the agent.
 
 ## Notes for your own build
 

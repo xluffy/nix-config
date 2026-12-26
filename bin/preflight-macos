@@ -12,11 +12,18 @@ readonly FLAKE="flake.nix"
 # Files that Home Manager does not manage, but that override its config.
 readonly OVERRIDE_FILES=("${HOME}/.gitconfig" "${HOME}/.tmux.conf")
 
+# Use colors only when stdout is a terminal.
+if [[ -t 1 ]]; then
+  readonly GREEN=$'\e[32m' RED=$'\e[31m' RESET=$'\e[0m'
+else
+  readonly GREEN="" RED="" RESET=""
+fi
+
 FAILS=0
 
-ok() { printf '  OK    %s\n' "$1"; }
+ok() { printf '  %sOK%s    %s\n' "${GREEN}" "${RESET}" "$1"; }
 fail() {
-  printf '  FAIL  %s\n        fix: %s\n' "$1" "$2"
+  printf '  %sFAIL%s  %s\n        fix: %s\n' "${RED}" "${RESET}" "$1" "$2"
   FAILS=$((FAILS + 1))
 }
 

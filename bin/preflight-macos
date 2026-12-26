@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# preflight-macos - Check a new Mac before the first Home Manager switch.
+#
+# Usage:  bin/preflight-macos   (run from the repository root)
+#
+# Dependencies: macOS built-in tools. Nix is checked, not required.
+# Side effects: none. The script only reads files and prints results.
+
+set -uo pipefail
+
+readonly FLAKE="flake.nix"
+# Files that Home Manager does not manage, but that override its config.
+readonly OVERRIDE_FILES=("${HOME}/.gitconfig" "${HOME}/.tmux.conf")
+
+FAILS=0
+
+ok() { printf '  OK    %s\n' "$1"; }
+fail() {
+  printf '  FAIL  %s\n        fix: %s\n' "$1" "$2"
+  FAILS=$((FAILS + 1))
+}
+
+check_user() {
+  if grep -q "username = \"${USER}\";" "${FLAKE}"; then
+    ok "user '${USER}' has a host in ${FLAKE}"
+  else
+    fail "user '${USER}' has no host in ${FLAKE}" \
+      "add an entry to homeConfigurations in ${FLAKE}"
+  fi
+}
+
+check_xcode() {
+  if xcode-select -p >/dev/null 2>&1; then
+    ok "Xcode Command Line Tools: $(xcode-select -p)"
+  else
+    fail "Xcode Command Line Tools are not installed" "xcode-select --install"
+  fi
+}
+
+check_nix() {
+  if ! command -v nix >/dev/null 2>&1; then
+    fail "nix is not in PATH" "install Nix, then open a new terminal"
+    return
+  fi
+  local version
+  version="$(nix --version)"
+  ok "${version}"
+  # Determinate Nix 3 has flakes as a stable feature. It does not list them.
+  if [[ "${version}" == *Determinate* ]]; then
+    ok "flakes are enabled (stable in Determinate Nix)"
+  elif nix config show experimental-features 2>/dev/null | grep -q flakes; then
+    ok "flakes are enabled"
+  else
+    fail "flakes are not enabled" \
+      "mkdir -p ~/.config/nix && cp nix.conf ~/.config/nix/nix.conf"
+  fi
+}
+
+check_override_files() {
+  local file
+  for file in "${OVERRIDE_FILES[@]}"; do
+    if [[ -e "${file}" && ! -L "${file}" ]]; then
+      fail "${file} overrides the Home Manager config" \
+        "mv ${file} ${file}.old"
+    else
+      ok "no old ${file}"
+    fi
+  done
+}
+
+check_host_attr() {
+  local attr=""
+  if [[ -f .envrc.local ]]; then
+    attr="$(sed -n 's/^export HM_FLAKE_ATTR=//p' .envrc.local | tr -d '"'"'")"
+  fi
+  if [[ -z "${attr}" ]]; then
+    fail "HM_FLAKE_ATTR is not set in .envrc.local" \
+      "echo 'export HM_FLAKE_ATTR=<user@host>' > .envrc.local"
+  elif grep -q "\"${attr}\" = mkHomeConfig" "${FLAKE}"; then
+    ok "HM_FLAKE_ATTR=${attr}"
+  else
+    fail "HM_FLAKE_ATTR=${attr} is not in ${FLAKE}" \
+      "use a name from homeConfigurations in ${FLAKE}"
+  fi
+}
+
+main() {
+  if [[ ! -f "${FLAKE}" ]]; then
+    printf 'Run this script from the repository root.\n' >&2
+    exit 2
+  fi
+  printf 'Preflight checks for %s@%s\n' "${USER}" "$(scutil --get LocalHostName)"
+  check_user
+  check_xcode
+  check_nix
+  check_override_files
+  check_host_attr
+  if ((FAILS > 0)); then
+    printf '\n%d check(s) failed.\n' "${FAILS}"
+    exit 1
+  fi
+  printf '\nAll checks passed. Go to the next step.\n'
+}
+
+main "$@"

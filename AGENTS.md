@@ -23,7 +23,7 @@ Home Manager configuration for macOS (MacBook Pro, aarch64-darwin) and Ubuntu/Ni
 │   ├── secrets.nix           # Agenix decryption mapping
 │   ├── deepseek.age
 │   └── README.md
-├── bin/                      # bootstrap.sh, check-eval.sh
+├── bin/                      # bootstrap.sh, check-eval.sh, preflight-macos
 └── docs/                     # NNN-guide-*.md, NNN-notes-*.md, NNN-*-research.md, images/
                               # NNN-*.md: 000-* master docs, NNN-spec-* specs (composer input assist), images/NNN-*.png
 ```

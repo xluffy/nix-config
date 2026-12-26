@@ -30,7 +30,7 @@ just switch
 │   └── config/            # Raw configs (.npmrc, iterm2.json, pi/)
 ├── secrets/               # agenix-encrypted secrets
 ├── docs/                  # Detailed docs per topic
-└── bin/                   # bootstrap.sh, check-eval.sh
+└── bin/                   # bootstrap.sh, check-eval.sh, preflight-macos
 ```
 
 See [AGENTS.md](AGENTS.md) for the full architecture.

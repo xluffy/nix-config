@@ -1,6 +1,6 @@
 ---
 title: "macOS Setup Guide"
-date: 2026-11-11
+date: 2026-12-26
 tags:
   - macos
   - bootstrap
@@ -54,11 +54,36 @@ Wait until the installer finishes.
 curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install
 ```
 
-Close the terminal. Open a new terminal.
+Close the terminal. Open a new terminal. For an SSH session, log out and connect again.
 
-### 4. Clone the repository
+This installer installs Determinate Nix. Determinate Nix has flakes as a stable feature, so you do not enable them. Make sure that Nix works:
 
-Use HTTPS. SSH does not work before step 10.
+```bash
+nix --version
+```
+
+The output starts with `nix (Determinate Nix`.
+
+Note: `nix config show experimental-features` does not show `flakes` in Determinate Nix. This result is correct.
+
+### 4. Move the old dotfiles
+
+Home Manager writes its config files in `~/.config`. Some old files in `~` override these files, and `-b backup` in step 8 does not move them:
+
+- `~/.gitconfig`: Git reads this file after `~/.config/git/config`. An old `url.<base>.insteadOf` rule can change HTTPS GitHub URLs to SSH. Then the clone in step 5 fails with `Please make sure you have the correct access rights`.
+- `~/.tmux.conf`: tmux reads this file and ignores `~/.config/tmux/tmux.conf`.
+
+Move the files that exist:
+
+```bash
+for f in ~/.gitconfig ~/.tmux.conf; do
+  [ -e "$f" ] && mv "$f" "$f.old"
+done
+```
+
+### 5. Clone the repository
+
+Use HTTPS. The repository is public, so HTTPS needs no login. SSH does not work before step 11.
 
 ```bash
 mkdir -p ~/code/me
@@ -66,17 +91,13 @@ git clone https://github.com/xluffy/nix-config.git ~/code/me/nix-config
 cd ~/code/me/nix-config
 ```
 
-### 5. Enable flakes
-
-Some Nix installers do not enable flakes. This step enables flakes for all installers.
+If the directory exists from an old setup, keep your old changes in a stash. Then get the latest commits:
 
 ```bash
-mkdir -p ~/.config/nix
-cp nix.conf ~/.config/nix/nix.conf
-nix config show experimental-features
+cd ~/code/me/nix-config
+git stash push -u -m old-local-changes
+git pull --ff-only https://github.com/xluffy/nix-config.git master
 ```
-
-The last command must show `flakes` and `nix-command`.
 
 ### 6. Set the host
 
@@ -94,7 +115,17 @@ Mac mini:
 echo 'export HM_FLAKE_ATTR=quangne@Quangs-Mac-mini' > .envrc.local
 ```
 
-### 7. Apply the Home Manager configuration
+### 7. Run the preflight checks
+
+The script checks steps 1 to 6. It does not change files.
+
+```bash
+bin/preflight-macos
+```
+
+Each failed check shows a `fix:` command. Do the fix. Then run the script again. Go to the next step when all checks pass.
+
+### 8. Apply the Home Manager configuration
 
 1. Start the dev shell. The dev shell supplies `home-manager` and `just`.
 
@@ -123,7 +154,7 @@ echo 'export HM_FLAKE_ATTR=quangne@Quangs-Mac-mini' > .envrc.local
    exit
    ```
 
-### 8. Set Bash from Nix as the login shell
+### 9. Set Bash from Nix as the login shell
 
 The configuration uses Bash. The default macOS shell is zsh.
 
@@ -134,7 +165,7 @@ chsh -s "$HOME/.nix-profile/bin/bash"
 
 Close the terminal. Open a new terminal.
 
-### 9. Allow direnv in the repository
+### 10. Allow direnv in the repository
 
 ```bash
 cd ~/code/me/nix-config
@@ -143,9 +174,11 @@ direnv allow
 
 direnv now loads the dev shell and `.envrc.local` each time that you open the directory.
 
-### 10. Set up SSH and Git signing with 1Password
+### 11. Set up SSH and Git signing with 1Password
 
-On macOS, SSH and Git use the 1Password SSH agent. Home Manager installs 1Password.
+On the MacBook Pro, SSH and Git use the 1Password SSH agent. Home Manager installs 1Password.
+
+The Mac mini does not use the 1Password agent. It uses the key pair `~/.ssh/id_ed25519`. For the Mac mini, do items 4 and 5 of this list only.
 
 1. Open 1Password and sign in.
 2. Go to **Settings > Developer**. Turn on **Use the SSH agent**.
@@ -167,7 +200,7 @@ On macOS, SSH and Git use the 1Password SSH agent. Home Manager installs 1Passwo
    git -C ~/code/me/nix-config remote set-url origin git@github.com:xluffy/nix-config.git
    ```
 
-### 11. Apply the macOS defaults
+### 12. Apply the macOS defaults
 
 ```bash
 bash ~/code/me/nix-config/bin/bootstrap.sh
@@ -175,7 +208,7 @@ bash ~/code/me/nix-config/bin/bootstrap.sh
 
 The script sets the Finder, screenshot, and key repeat settings. It also sets `CMD + Space` to open Tinycast. Run `just switch` before the script, because Home Manager installs Tinycast.
 
-### 12. Apply changes later
+### 13. Apply changes later
 
 ```bash
 cd ~/code/me/nix-config

@@ -53,6 +53,15 @@
       pkgsUnstable = import nixpkgs-unstable (nixpkgsConfig
         // {
           inherit system;
+          overlays = [
+            # Upstream bug: drv version 0.1.1, but pyproject.toml says 0.1.0.
+            # Remove when nixpkgs fixes npm-lockfile-fix (drawio build dep).
+            (_: prev: {
+              npm-lockfile-fix = prev.npm-lockfile-fix.overridePythonAttrs {
+                dontCheckPythonMetadata = true;
+              };
+            })
+          ];
         });
       pkgs = import nixpkgs (nixpkgsConfig
         // {

@@ -1,10 +1,18 @@
-{pkgs, ...}: let
-  prefixKey =
-    if pkgs.stdenv.hostPlatform.isDarwin
-    then "C-a"
-    else "C-b";
+{
+  pkgs,
+  lib,
+  config,
+  ...
+}: let
+  prefixKey = config.custom.tmux.prefix;
 in {
-  programs.tmux = {
+  options.custom.tmux.prefix = lib.mkOption {
+    type = lib.types.str;
+    default = "C-b";
+    description = "The tmux prefix key. The main laptop uses C-a. Other hosts use C-b.";
+  };
+
+  config.programs.tmux = {
     enable = true;
 
     prefix = prefixKey;
@@ -24,7 +32,7 @@ in {
       # auto rename windows
       setw -g automatic-rename on
 
-      # Bind specific prefix based on OS
+      # Bind the prefix of this host
       bind ${prefixKey} send-prefix
 
       # split panes with current pwd

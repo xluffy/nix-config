@@ -123,6 +123,7 @@
               user = "38;5;46";
             };
             custom.ssh.identityFile = "~/.ssh/ssh-ed25519:quang@2meo.com.pub";
+            custom.tmux.prefix = "C-a";
           }
         ];
       };

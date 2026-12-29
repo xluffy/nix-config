@@ -1,6 +1,6 @@
 ---
 title: "Install NixOS on the N100"
-date: 2026-12-21
+date: 2026-12-29
 tags:
   - nixos
   - nixos-anywhere
@@ -18,44 +18,44 @@ This guide installs NixOS on the N100 Mini PC from this repo. Step 1 installs an
 
 The number in each file name is the order in which the system comes up. Read the files in that order.
 
-| File in `hosts/elbaf-sky-n100/` | Content |
-|---|---|
-| `default.nix` | The entry point. It imports the files below in order. |
-| `01-disk.nix` | The disk layout for disko. Used only during the install. |
+| File in `hosts/elbaf-sky-n100/` | Content                                                         |
+| ------------------------------- | --------------------------------------------------------------- |
+| `default.nix`                   | The entry point. It imports the files below in order.           |
+| `01-disk.nix`                   | The disk layout for disko. Used only during the install.        |
 | `02-hardware-configuration.nix` | Kernel modules and CPU. A placeholder. The install replaces it. |
-| `03-boot.nix` | The systemd-boot boot loader |
-| `04-network.nix` | Wi-Fi with wpa_supplicant, and DHCP with systemd-networkd |
-| `05-users.nix` | `root` and `xluffy-zzbot`, SSH keys, and the `sudo` password |
-| `06-system.nix` | Time zone, locale, Nix settings, and packages |
-| `07-hardening.nix` | Kernel, SSH, sudo, firewall, and system tweaks |
+| `03-boot.nix`                   | The systemd-boot boot loader                                    |
+| `04-network.nix`                | Wi-Fi with wpa_supplicant, and DHCP with systemd-networkd       |
+| `05-users.nix`                  | `root` and `xluffy-zzbot`, SSH keys, and the `sudo` password    |
+| `06-system.nix`                 | Time zone, locale, Nix settings, and packages                   |
+| `07-hardening.nix`              | Kernel, SSH, sudo, firewall, and system tweaks                  |
 
 Other files:
 
-| File | Content |
-|---|---|
-| `secrets/keys.nix` | The public SSH keys of the admin and of the host |
-| `secrets/n100-wifi.age` | The Wi-Fi password |
-| `secrets/n100-admin-password.age` | The password hash of `xluffy-zzbot` for `sudo` |
+| File                              | Content                                          |
+| --------------------------------- | ------------------------------------------------ |
+| `secrets/keys.nix`                | The public SSH keys of the admin and of the host |
+| `secrets/n100-wifi.age`           | The Wi-Fi password                               |
+| `secrets/n100-admin-password.age` | The password hash of `xluffy-zzbot` for `sudo`   |
 
 ## Disk Layout
 
 The install erases the whole disk. This includes `/home`.
 
-| Partition | Size | File system | Mount point | Content |
-|---|---|---|---|---|
-| `sda1` | 1G | vfat | `/boot/efi` | EFI system partition (systemd-boot) |
-| `sda2` | 512M | vfat | `/boot` | XBOOTLDR: kernels and initrds |
-| `sda3` | 64G | ext4 | `/` | The system and `/nix` |
-| `sda4` | The rest | ext4 | `/home` | User data |
+| Partition | Size     | File system | Mount point | Content                             |
+| --------- | -------- | ----------- | ----------- | ----------------------------------- |
+| `sda1`    | 1G       | vfat        | `/boot/efi` | EFI system partition (systemd-boot) |
+| `sda2`    | 512M     | vfat        | `/boot`     | XBOOTLDR: kernels and initrds       |
+| `sda3`    | 64G      | ext4        | `/`         | The system and `/nix`               |
+| `sda4`    | The rest | ext4        | `/home`     | User data                           |
 
 `/boot` must be vfat, because the firmware reads it. The boot menu keeps 5 generations, so that `/boot` does not get full.
 
 ## Keys and Secrets
 
-| Key | Private key location | Use |
-|---|---|---|
-| Admin key (`keys.users.xluffy`) | 1Password, `~/.ssh/ssh-ed25519:quang@2meo.com.pub` on the MacBook | SSH login for `root` and `xluffy-zzbot`. agenix cannot use it, because 1Password keeps the private key. |
-| Host key (`keys.hosts.elbaf-sky-n100`) | `~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key` on the Mac | The SSH host key of the N100. agenix uses it on the N100 to decrypt the secrets. |
+| Key                                    | Private key location                                                                      | Use                                                                                                     |
+| -------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Admin key (`keys.users.xluffy`)        | 1Password, `~/.ssh/ssh-ed25519:quang@2meo.com.pub` on the MacBook                         | SSH login for `root` and `xluffy-zzbot`. agenix cannot use it, because 1Password keeps the private key. |
+| Host key (`keys.hosts.elbaf-sky-n100`) | `~/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key` on the Mac | The SSH host key of the N100. agenix uses it on the N100 to decrypt the secrets.                        |
 
 To edit a secret on the Mac, use the host key as the identity:
 
@@ -77,6 +77,7 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
    ```
 
    `just n100-install` and `just n100-deploy` use an impure eval to read the SSID. A pure eval, for example `just check`, uses `CHANGE_ME` and shows a warning.
+
 2. Put the Wi-Fi password in the secret. Write one line: `psk_home=<password>`.
 
    ```sh
@@ -100,12 +101,18 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
 ### 2. Make the USB stick
 
 1. Download the NixOS minimal ISO for `x86_64-linux` from <https://nixos.org/download>.
-2. Find the USB disk with `diskutil list`. In the next steps, `diskN` is that disk.
-3. Write the ISO to the USB stick:
+2. Connect the USB stick to the Mac.
+3. Find the USB disk. In the next steps, `diskN` is that disk:
+
+   ```sh
+   diskutil list external physical
+   ```
+
+4. Write the ISO to the USB stick. Make sure that `diskN` is correct, because `dd` erases that disk:
 
    ```sh
    diskutil unmountDisk /dev/diskN
-   sudo dd if=nixos-minimal-*.iso of=/dev/rdiskN bs=4m status=progress
+   sudo dd if=nixos-minimal-*.iso of=/dev/rdiskN bs=4M status=progress
    ```
 
 ### 3. Boot the installer on the N100
@@ -113,17 +120,20 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
 1. Connect the monitor, the keyboard, and the USB stick.
 2. Push **Del** at power on. Turn off Secure Boot.
 3. Boot from the USB stick.
-4. Join the Wi-Fi:
+4. Join the Wi-Fi. The installer uses NetworkManager, so `wpa_cli` does not work. Use `nmtui`:
 
-   ```sh
-   sudo systemctl start wpa_supplicant
-   wpa_cli
-   > add_network 0
-   > set_network 0 ssid "<ssid>"
-   > set_network 0 psk "<password>"
-   > enable_network 0
-   > quit
-   ```
+   1. Run `sudo nmtui`.
+   2. Select **Activate a connection**.
+   3. Select your SSID, then type the password.
+   4. Select **Quit**.
+   5. Make sure that the N100 has a connection to the internet:
+
+      ```sh
+      ip addr show wlp1s0
+      ping -c 3 nixos.org
+      ```
+
+   If you prefer one command, run `sudo nmcli device wifi connect '<ssid>' password '<password>'`. If the Wi-Fi does not work, connect an Ethernet cable to `enp2s0`.
 
 5. Add your SSH key for the `nixos` user:
 
@@ -133,6 +143,7 @@ The install copies the host key to the N100. Then agenix can decrypt the Wi-Fi p
    ```
 
    If the N100 cannot reach GitHub, set a password with `passwd`.
+
 6. Get the IP address with `ip -br a`.
 7. Find the disk with `lsblk`. Make sure that `hosts/elbaf-sky-n100/01-disk.nix` uses the same device. The default is `/dev/sda`.
 
@@ -169,17 +180,17 @@ To go back to the previous system, select an older generation in the boot menu, 
 
 ## Hardening
 
-| Area | Settings |
-|---|---|
-| Boot | The boot menu editor is off. Nobody can add `init=/bin/sh` at boot. |
-| Kernel | `kptr_restrict`, `dmesg_restrict`, no unprivileged BPF, `ptrace_scope=1`, no SysRq, no kexec (`protectKernelImage`). |
-| Kernel modules | Blocks rare network protocols, rare file systems, FireWire, Thunderbolt, and Bluetooth. |
-| Network | No redirects, no source routes, `rp_filter`, and SYN cookies. The firewall opens only port 22. |
-| SSH | Keys only. `root` cannot log in with a password. Only `root` and `xluffy-zzbot` can log in. No forwarding. |
-| Users | Nix owns all users (`mutableUsers = false`). `root` has no password. `sudo` needs the password and works only for `wheel`. |
-| Mounts | `/boot` and `/boot/efi`: `nosuid`, `nodev`, `noexec`. `/home`: `nosuid`, `nodev`. |
-| Nix | Only `wheel` can use the Nix daemon. Only `root` is a trusted user. |
-| Other | No core dumps, no default packages, and `/tmp` is cleaned at boot. |
+| Area           | Settings                                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Boot           | The boot menu editor is off. Nobody can add `init=/bin/sh` at boot.                                                        |
+| Kernel         | `kptr_restrict`, `dmesg_restrict`, no unprivileged BPF, `ptrace_scope=1`, no SysRq, no kexec (`protectKernelImage`).       |
+| Kernel modules | Blocks rare network protocols, rare file systems, FireWire, Thunderbolt, and Bluetooth.                                    |
+| Network        | No redirects, no source routes, `rp_filter`, and SYN cookies. The firewall opens only port 22.                             |
+| SSH            | Keys only. `root` cannot log in with a password. Only `root` and `xluffy-zzbot` can log in. No forwarding.                 |
+| Users          | Nix owns all users (`mutableUsers = false`). `root` has no password. `sudo` needs the password and works only for `wheel`. |
+| Mounts         | `/boot` and `/boot/efi`: `nosuid`, `nodev`, `noexec`. `/home`: `nosuid`, `nodev`.                                          |
+| Nix            | Only `wheel` can use the Nix daemon. Only `root` is a trusted user.                                                        |
+| Other          | No core dumps, no default packages, and `/tmp` is cleaned at boot.                                                         |
 
 ## Tweaks
 

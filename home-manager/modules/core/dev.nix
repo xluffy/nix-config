@@ -11,19 +11,7 @@
     golangci-lint
     govulncheck
     # taoquangne.com needs Hugo >= 0.169.0 extended (its "latest - 1" policy).
-    # Drop the override when nixpkgs ships hugo >= 0.169.0.
-    # doCheck is off: the upstream test suite is slow and needs network access.
-    (hugo.overrideAttrs (finalAttrs: _old: {
-      version = "0.169.0";
-      src = fetchFromGitHub {
-        owner = "gohugoio";
-        repo = "hugo";
-        tag = "v${finalAttrs.version}";
-        hash = "sha256-7y96YlXPHWJ8MxdJ7L/YWzVNa7D0ahA33Bd8cbdPsVY=";
-      };
-      vendorHash = "sha256-Tjr9P65g4sd/+RklBubYInN7zJm8CJup2pqxABl7sL0=";
-      doCheck = false;
-    }))
+    hugo
     k6
     libjpeg
     libpng
@@ -40,19 +28,8 @@
     pkgs-unstable.node-gyp
     pkgs-unstable.nodejs_24
     prometheus.cli
-    # pip 26.2.2 distrusts the compromised eMudhra CAs. Drop the override when
-    # nixpkgs ships pip >= 26.2.2.
-    (python313.withPackages (ps: [
-      (ps.pip.overridePythonAttrs rec {
-        version = "26.2.2";
-        src = fetchFromGitHub {
-          owner = "pypa";
-          repo = "pip";
-          tag = version;
-          hash = "sha256-iH5O1kneYzoHpzbfgrJc/8gVr57CNX3/xpwel4ueNqE=";
-        };
-      })
-    ]))
+    # pip >= 26.2.2 distrusts the compromised eMudhra CAs. nixos-26.11 ships 26.2.2.
+    (python313.withPackages (ps: [ps.pip]))
     regal
     rustc
     rustup

@@ -1,11 +1,12 @@
 ---
 title: "oh-my-token Changelog"
-date: 2026-12-23
+date: 2026-12-30
 tags:
   - oh-my-token
   - changelog
   - swift
   - swiftui
+  - swiftui-macros
   - macos
   - usage-monitor
 ---
@@ -19,11 +20,12 @@ Read this file to understand the app and to build your own version.
 ## How to build
 
 - The app needs macOS 14 or later.
-- Nix supplies Swift 5.10 and the macOS SDK. Xcode is not required.
+- Nix supplies Swift 6.4 (nixos-26.11) and the macOS SDK. Xcode is not required.
+- Do not use SwiftUI macros. See [SwiftUI macros and Swift 6.4](#swiftui-macros-and-swift-64).
 - `nix build .#oh-my-token` builds the app.
 - `just switch` installs the app through Home Manager.
 - `just app-run` builds and runs the app from source with a fast cache.
-- `nix-shell apps/oh-my-token/shell.nix` opens a shell with Swift 5.10 for `swift build`.
+- `nix-shell apps/oh-my-token/shell.nix` opens a shell with Swift 6.4 for `swift build`.
 - The Swift package has no external dependencies.
 - The Swift source lives in `apps/oh-my-token/Sources/OhMyToken/`.
 - The Nix package lives in `pkgs/oh-my-token.nix`.
@@ -239,9 +241,24 @@ Read this file to understand the app and to build your own version.
 - When the app already runs, `open` does not start a second instance.
 - Only macOS hosts with a GUI get the agent.
 
+### SwiftUI macros and Swift 6.4
+
+- The repo moved to nixos-26.11. Swift changed from 5.10.1 to 6.4.2.
+- Swift 6.4 always uses the macOS 27 SDK. In that SDK, SwiftUI `@State` is a macro.
+- The macro plugin (`SwiftUIMacros`) comes only with Xcode. The Nix Swift toolchain does not have it, so the build failed.
+- `State` is still a property wrapper type. `ViewState.swift` adds the alias `ViewState`, which does not use the macro.
+- All views now use `@ViewState` instead of `@State`. The behavior is the same.
+- Do not use these SwiftUI macros:
+  - `@State`: use `@ViewState`.
+  - `@Entry`, `@Animatable`, and `@AnimatableIgnored`.
+  - `#Preview` and `@Previewable`.
+- Property wrappers, for example `@Environment`, `@StateObject`, `@ObservedObject`, and `@Published`, do not need the plugin.
+- The app still needs macOS 14 or later.
+
 ## Notes for your own build
 
 - Change the first account list in `Sources/OhMyToken/Account.swift`. Add other accounts in the Accounts window.
 - Change the reader scripts in `ClaudeUsageReader.swift` and `ChatGPTUsageReader.swift`.
 - Keep the read-only rule. Do not add a request body or a prompt request.
+- Use `@ViewState`, not `@State`. Do not use other SwiftUI macros.
 - Use `just app-run` for fast iteration and `just switch` for the final install.

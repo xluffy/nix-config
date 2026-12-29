@@ -7,7 +7,7 @@ struct HoverSurface: ViewModifier {
     var isPressed = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
+    @ViewState private var isHovered = false
 
     func body(content: Content) -> some View {
         let highlighted = (isHovered || isPressed) && isEnabled

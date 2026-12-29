@@ -4,12 +4,12 @@ import WebKit
 
 struct AccountManagerView: View {
     @ObservedObject var store: AccountStore
-    @State private var loginProfile: AccountProfile?
-    @State private var importProfile: AccountProfile?
-    @State private var disconnectProfile: AccountProfile?
-    @State private var removeProfile: AccountProfile?
-    @State private var isAdding = false
-    @State private var editProfile: AccountProfile?
+    @ViewState private var loginProfile: AccountProfile?
+    @ViewState private var importProfile: AccountProfile?
+    @ViewState private var disconnectProfile: AccountProfile?
+    @ViewState private var removeProfile: AccountProfile?
+    @ViewState private var isAdding = false
+    @ViewState private var editProfile: AccountProfile?
 
     var body: some View {
         ScrollView {
@@ -168,11 +168,11 @@ private struct AccountEditorView: View {
     @ObservedObject var store: AccountStore
     let profile: AccountProfile?
     @Environment(\.dismiss) private var dismiss
-    @State private var provider: AccountProfile.Provider
-    @State private var workspace: String
-    @State private var name: String
-    @State private var isHidden: Bool
-    @State private var displayEmail: String
+    @ViewState private var provider: AccountProfile.Provider
+    @ViewState private var workspace: String
+    @ViewState private var name: String
+    @ViewState private var isHidden: Bool
+    @ViewState private var displayEmail: String
 
     init(store: AccountStore, profile: AccountProfile? = nil) {
         self.store = store
@@ -246,8 +246,8 @@ private struct AccountWebsiteView: View {
     let profile: AccountProfile
     @ObservedObject var store: AccountStore
     @Environment(\.dismiss) private var dismiss
-    @State private var browser: WKWebView?
-    @State private var pageURL: URL?
+    @ViewState private var browser: WKWebView?
+    @ViewState private var pageURL: URL?
 
     var body: some View {
         VStack(spacing: 0) {

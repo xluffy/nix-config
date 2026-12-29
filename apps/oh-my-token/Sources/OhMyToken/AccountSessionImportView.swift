@@ -4,9 +4,9 @@ struct AccountSessionImportView: View {
     let profile: AccountProfile
     @ObservedObject var store: AccountStore
     @Environment(\.dismiss) private var dismiss
-    @State private var header = ""
-    @State private var error: String?
-    @State private var isImporting = false
+    @ViewState private var header = ""
+    @ViewState private var error: String?
+    @ViewState private var isImporting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

@@ -30,9 +30,9 @@ Home Manager configuration for macOS (MacBook Pro, aarch64-darwin) and Ubuntu/Ni
 
 ## Key Dependencies (flake inputs)
 
-- `nixpkgs` → `nixos-25.05` (stable)
+- `nixpkgs` → `nixos-26.11` (stable)
 - `nixpkgs-unstable` → `nixos-unstable` (for bleeding-edge packages)
-- `home-manager` → `release-25.05`
+- `home-manager` → `release-26.11`
 - `agenix` — secret encryption/decryption
 - `nix-index-database` — command-not-found lookup
 - `llm-agents` (numtide/llm-agents.nix) — LLM agent packages

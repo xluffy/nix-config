@@ -42,6 +42,8 @@ in {
     description = "Write the iwd known networks from secrets/n100-wifi.age";
     before = ["iwd.service"];
     requiredBy = ["iwd.service"];
+    # Run again at deploy when the secret changes. The path in /run/agenix stays the same.
+    restartTriggers = [config.age.secrets.n100-wifi.file];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;

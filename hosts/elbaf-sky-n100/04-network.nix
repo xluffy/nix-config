@@ -51,7 +51,9 @@ in {
   systemd.services.iwd-known-networks = {
     description = "Write the iwd known networks from secrets/n100-wifi.age";
     before = ["iwd.service"];
-    requiredBy = ["iwd.service"];
+    # wantedBy, not requiredBy: with Requires=, a restart of this unit also restarts iwd, and the Wi-Fi goes down.
+    # iwd watches /var/lib/iwd, so it reads the new password without a restart.
+    wantedBy = ["iwd.service"];
     # Run again at deploy when the secret changes. The path in /run/agenix stays the same.
     restartTriggers = [config.age.secrets.n100-wifi.file];
     serviceConfig = {

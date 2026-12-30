@@ -156,12 +156,22 @@ n100-install ip:
 # Use the IP address or elbaf-sky-n100.local (mDNS).
 # N100_WIFI_SSID comes from .envrc.local. --impure lets the eval read it.
 n100-deploy ip:
-  @[ -n "${N100_WIFI_SSID:-}" ] || { echo "Set N100_WIFI_SSID in .envrc.local first." >&2; exit 1; }
+  #!/usr/bin/env bash
+  set -uo pipefail
+  readonly TARGET="root@{{ip}}"
+  if [[ -z "${N100_WIFI_SSID:-}" ]]; then
+    printf '%s\n' "Set N100_WIFI_SSID in .envrc.local first." >&2
+    exit 1
+  fi
+  # Measure the time of the deploy. SECONDS is a bash built-in.
+  SECONDS=0
+  printf '%s\n' "Start: $(date '+%H:%M:%S')"
+  trap 'printf "%s\n" "End: $(date +%H:%M:%S). Phase 2 took $((SECONDS / 60))m $((SECONDS % 60))s."' EXIT
   nix run --inputs-from . nixpkgs#nixos-rebuild -- switch \
     --impure \
     --flake ".#elbaf-sky-n100" \
-    --target-host "root@{{ip}}" \
-    --build-host "root@{{ip}}"
+    --target-host "${TARGET}" \
+    --build-host "${TARGET}"
 
 gc-dry-run:
   nix-collect-garbage --delete-older-than 2d --dry-run

@@ -138,6 +138,10 @@ n100-install ip:
   printf '%s\n' "01-disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/01-disk.nix)"
   read -r -p "ERASE this disk and install NixOS on ${TARGET}? Type 'yes': " answer
   [[ "${answer}" == "yes" ]] || { printf '%s\n' "Stopped." >&2; exit 1; }
+  # Measure the time from the disk erase to the end of phase 1. SECONDS is a bash built-in.
+  SECONDS=0
+  printf '%s\n' "Start: $(date '+%H:%M:%S')"
+  trap 'printf "%s\n" "End: $(date +%H:%M:%S). Phase 1 took $((SECONDS / 60))m $((SECONDS % 60))s."' EXIT
   nix run --inputs-from . nixpkgs#nixos-anywhere -- \
     --flake ".#elbaf-sky-n100-base" \
     --target-host "${TARGET}" \

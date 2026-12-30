@@ -87,7 +87,7 @@
   security = {
     protectKernelImage = true;
     sudo.execWheelOnly = true;
-    # The admin user needs the password in secrets/n100-admin-password.age for sudo.
+    # xluffy-zzbot needs the password in secrets/n100-root-password.age for sudo.
     sudo.wheelNeedsPassword = true;
   };
   hardware.bluetooth.enable = false;

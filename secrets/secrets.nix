@@ -10,5 +10,5 @@ in {
   # Add psk_setup=<setup Wi-Fi password> on a second line when N100_WIFI_SSID_SETUP is set.
   "n100-wifi.age".publicKeys = [xluffy n100];
   # Content: the hash from `mkpasswd -m yescrypt`, or `!` for no password login.
-  "n100-admin-password.age".publicKeys = [xluffy n100];
+  "n100-root-password.age".publicKeys = [xluffy n100];
 }

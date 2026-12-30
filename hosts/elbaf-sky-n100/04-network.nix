@@ -1,7 +1,8 @@
-# Step 4: network. Wi-Fi only. The N100 has no Ethernet port.
-# wpa_supplicant joins the Wi-Fi. systemd-networkd gets the address with DHCP.
+# Step 4: network. iwd joins the Wi-Fi. systemd-networkd gets the address with DHCP.
 # The Wi-Fi passwords are in secrets/n100-wifi.age (psk_home=<password>, psk_setup=<password>).
-# The N100 connects automatically at boot. It tries the home Wi-Fi first, then the setup Wi-Fi.
+# At boot, iwd-known-networks writes them to /var/lib/iwd. Then iwd connects automatically.
+# To scan and join another Wi-Fi, run `impala` (a TUI for iwd). The wheel group needs no sudo.
+# iwd keeps the networks from impala in /var/lib/iwd, so they stay after a reboot.
 {
   config,
   lib,
@@ -28,26 +29,45 @@ in {
     useNetworkd = true;
     # Public DNS servers. Change to 127.0.0.1 when the DNS services run on this host.
     nameservers = ["9.9.9.9" "1.1.1.1"];
-
-    wireless = {
-      enable = true;
-      secretsFile = config.age.secrets.n100-wifi.path;
-      networks =
-        {
-          ${wifiSsid} = {
-            pskRaw = "ext:psk_home";
-            priority = 10;
-          };
-        }
-        // lib.optionalAttrs (setupSsid != "") {
-          ${setupSsid} = {
-            pskRaw = "ext:psk_setup";
-            priority = 5;
-          };
-        };
-    };
+    # iwd only connects. systemd-networkd does DHCP (EnableNetworkConfiguration is off by default).
+    wireless.iwd.enable = true;
   };
   services.resolved.enable = false;
+
+  environment.systemPackages = [pkgs.impala];
+
+  # Write the Wi-Fi networks from the agenix secret as iwd known networks.
+  # iwd names the file <SSID>.psk. An SSID with other characters than [A-Za-z0-9 _-] uses =<hex>.psk.
+  systemd.services.iwd-known-networks = {
+    description = "Write the iwd known networks from secrets/n100-wifi.age";
+    before = ["iwd.service"];
+    requiredBy = ["iwd.service"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      UMask = "0077";
+    };
+    script = ''
+      secret=${config.age.secrets.n100-wifi.path}
+      write_network() {
+        local ssid="$1" key="$2" pass name
+        pass="$(sed -n "s/^$key=//p" "$secret" | head -n 1)"
+        if [ -z "$pass" ]; then
+          echo "No $key in $secret" >&2
+          return 0
+        fi
+        if printf '%s' "$ssid" | grep -q '^[A-Za-z0-9 _-]*$'; then
+          name="$ssid"
+        else
+          name="=$(printf '%s' "$ssid" | od -An -tx1 | tr -d ' \n')"
+        fi
+        mkdir -p /var/lib/iwd
+        printf '[Security]\nPassphrase=%s\n' "$pass" > "/var/lib/iwd/$name.psk"
+      }
+      write_network ${lib.escapeShellArg wifiSsid} psk_home
+      ${lib.optionalString (setupSsid != "") "write_network ${lib.escapeShellArg setupSsid} psk_setup"}
+    '';
+  };
 
   # Set a DHCP reservation on the router, so the IP address does not change.
   systemd.network.networks."10-wlan" = {
@@ -66,7 +86,7 @@ in {
   # Wi-Fi power saving adds delay to each DNS answer. Turn it off.
   systemd.services.wifi-powersave-off = {
     description = "Turn off Wi-Fi power saving";
-    after = ["wpa_supplicant.service"];
+    after = ["iwd.service"];
     wantedBy = ["multi-user.target"];
     serviceConfig = {
       Type = "oneshot";

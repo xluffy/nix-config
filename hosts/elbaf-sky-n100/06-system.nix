@@ -1,11 +1,11 @@
-# Step 6: base system. Time zone, locale, Nix settings, and packages.
+# Step 6 (phase 2): base system. Time zone, locale, Nix settings, and packages.
+# base.nix sets the Nix experimental features and system.stateVersion.
 {pkgs, ...}: {
   time.timeZone = "Asia/Ho_Chi_Minh";
   i18n.defaultLocale = "en_US.UTF-8";
 
   nix = {
     settings = {
-      experimental-features = ["nix-command" "flakes"];
       trusted-users = ["root"];
       auto-optimise-store = true;
     };
@@ -23,7 +23,4 @@
     iw
     vim
   ];
-
-  # Do not change after the install. It is not the NixOS version.
-  system.stateVersion = "26.05";
 }

@@ -1,6 +1,7 @@
 # Step 4: network. Wi-Fi only. The N100 has no Ethernet port.
 # wpa_supplicant joins the Wi-Fi. systemd-networkd gets the address with DHCP.
-# The Wi-Fi password is in secrets/n100-wifi.age (psk_home=<password>).
+# The Wi-Fi passwords are in secrets/n100-wifi.age (psk_home=<password>, psk_setup=<password>).
+# The N100 connects automatically at boot. It tries the home Wi-Fi first, then the setup Wi-Fi.
 {
   config,
   lib,
@@ -14,6 +15,8 @@
     if envSsid == ""
     then "CHANGE_ME"
     else envSsid;
+  # Optional: the Wi-Fi at the place with fast internet, for phase 2. Set N100_WIFI_SSID_SETUP in .envrc.local.
+  setupSsid = builtins.getEnv "N100_WIFI_SSID_SETUP";
 in {
   warnings = lib.optional (wifiSsid == "CHANGE_ME") "elbaf-sky-n100: set N100_WIFI_SSID in .envrc.local and use an impure eval.";
 
@@ -29,7 +32,19 @@ in {
     wireless = {
       enable = true;
       secretsFile = config.age.secrets.n100-wifi.path;
-      networks.${wifiSsid}.pskRaw = "ext:psk_home";
+      networks =
+        {
+          ${wifiSsid} = {
+            pskRaw = "ext:psk_home";
+            priority = 10;
+          };
+        }
+        // lib.optionalAttrs (setupSsid != "") {
+          ${setupSsid} = {
+            pskRaw = "ext:psk_setup";
+            priority = 5;
+          };
+        };
     };
   };
   services.resolved.enable = false;

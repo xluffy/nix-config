@@ -4,6 +4,9 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
+    # Phase 1 of the N100 install. It must be the same revision as the ISO on the USB stick
+    # (nixos-minimal-26.11.3810.c0e0185d28c3). Then the install takes most packages from the ISO, not the internet.
+    nixpkgs-iso.url = "github:nixos/nixpkgs/c0e0185d28c3e3e945c9a937dc59cc1f7ea5c684";
     llm-agents.url = "github:numtide/llm-agents.nix";
 
     pi = {
@@ -34,6 +37,7 @@
   outputs = {
     nixpkgs,
     nixpkgs-unstable,
+    nixpkgs-iso,
     llm-agents,
     pi,
     home-manager,
@@ -168,15 +172,20 @@
       };
     };
 
-    # NixOS hosts. Install: `just n100-install <ip>`. Deploy: `just n100-deploy <ip>`.
-    nixosConfigurations = {
-      elbaf-sky-n100 = nixpkgs.lib.nixosSystem {
-        modules = [
-          disko.nixosModules.disko
-          agenix.nixosModules.default
-          ./hosts/elbaf-sky-n100
-        ];
-      };
+    # NixOS hosts. Phase 1: `just n100-install <ip>` installs the -base system.
+    # Phase 2: `just n100-deploy <ip>` applies the full system.
+    nixosConfigurations = let
+      mkN100 = pkgsSrc: module:
+        pkgsSrc.lib.nixosSystem {
+          modules = [
+            disko.nixosModules.disko
+            agenix.nixosModules.default
+            module
+          ];
+        };
+    in {
+      elbaf-sky-n100-base = mkN100 nixpkgs-iso ./hosts/elbaf-sky-n100/base.nix;
+      elbaf-sky-n100 = mkN100 nixpkgs ./hosts/elbaf-sky-n100;
     };
 
     # Custom packages; accessible via 'nix build .#kage', 'nix shell .#kage', etc

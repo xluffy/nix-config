@@ -109,7 +109,8 @@ n100-host-key:
 
 # Boot the N100 from the NixOS minimal ISO, join the Wi-Fi, and add your SSH key for the nixos user first.
 # The N100 builds the system, so the Mac does not need a Linux builder.
-# Install NixOS on the N100 from scratch. This ERASES the disk in hosts/elbaf-sky-n100/01-disk.nix.
+# Phase 1: install the minimum system (hosts/elbaf-sky-n100/base.nix). This ERASES the disk in 01-disk.nix.
+# Then the N100 needs no screen, keyboard, or USB stick. Run `just n100-deploy` on a fast network.
 n100-install ip:
   #!/usr/bin/env bash
   set -uo pipefail
@@ -124,21 +125,31 @@ n100-install ip:
     printf '%s\n' "Set N100_WIFI_SSID in .envrc.local first." >&2
     exit 1
   fi
+  # Phase 1 takes the packages from the ISO only when the nixpkgs revisions are the same.
+  iso_rev="$(ssh "${TARGET}" nixos-version --revision)" || exit
+  lock_rev="$(jq -r '.nodes."nixpkgs-iso".locked.rev' flake.lock)" || exit
+  if [[ "${iso_rev}" != "${lock_rev}" ]]; then
+    printf '%s\n' "The ISO has nixpkgs ${iso_rev}. The input nixpkgs-iso in flake.nix has ${lock_rev}." >&2
+    printf '%s\n' "Set nixpkgs-iso to the ISO revision, then run 'nix flake lock'." >&2
+    exit 1
+  fi
   printf '%s\n' "Disks on ${TARGET}:"
   ssh "${TARGET}" lsblk -d -o NAME,SIZE,MODEL || exit
   printf '%s\n' "01-disk.nix uses: $(grep -o '/dev/[a-z0-9]*' hosts/elbaf-sky-n100/01-disk.nix)"
   read -r -p "ERASE this disk and install NixOS on ${TARGET}? Type 'yes': " answer
   [[ "${answer}" == "yes" ]] || { printf '%s\n' "Stopped." >&2; exit 1; }
   nix run --inputs-from . nixpkgs#nixos-anywhere -- \
-    --flake ".#elbaf-sky-n100" \
+    --flake ".#elbaf-sky-n100-base" \
     --target-host "${TARGET}" \
     --build-on remote \
     --option pure-eval false \
     --extra-files "${EXTRA_FILES}" \
     --generate-hardware-config nixos-generate-config "${HW_FILE}" || exit
   printf '\n%s\n' "Done. Commit ${HW_FILE}, then remove the USB stick."
+  printf '%s\n' "Phase 2: on a fast network, run 'just n100-deploy elbaf-sky-n100.local'."
 
-# Apply the NixOS configuration to the N100. The N100 builds the system.
+# Phase 2: apply the full NixOS configuration to the N100. The N100 builds the system.
+# Use the IP address or elbaf-sky-n100.local (mDNS).
 # N100_WIFI_SSID comes from .envrc.local. --impure lets the eval read it.
 n100-deploy ip:
   @[ -n "${N100_WIFI_SSID:-}" ] || { echo "Set N100_WIFI_SSID in .envrc.local first." >&2; exit 1; }

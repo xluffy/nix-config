@@ -1,4 +1,4 @@
-# Step 7: OS hardening and tweaks for a server on the home LAN.
+# Step 7 (phase 2): OS hardening and tweaks for a server on the home LAN.
 # Threat model: other devices on the LAN, and services that a bug can take over.
 # Physical access to the box is out of scope.
 {lib, ...}: {
@@ -92,15 +92,9 @@
   };
   hardware.bluetooth.enable = false;
 
+  # base.nix enables SSH with keys only. These settings add more limits.
   services.openssh = {
-    enable = true;
-    openFirewall = true;
     settings = {
-      PasswordAuthentication = false;
-      KbdInteractiveAuthentication = false;
-      # root: SSH key only. `just n100-deploy` logs in as root.
-      PermitRootLogin = "prohibit-password";
-      AllowUsers = ["root" "xluffy-zzbot"];
       MaxAuthTries = 3;
       LoginGraceTime = 30;
       X11Forwarding = false;
@@ -110,12 +104,6 @@
       ClientAliveInterval = 300;
       ClientAliveCountMax = 2;
     };
-    hostKeys = [
-      {
-        path = "/etc/ssh/ssh_host_ed25519_key";
-        type = "ed25519";
-      }
-    ];
   };
 
   networking.firewall = {
@@ -144,10 +132,10 @@
   services = {
     thermald.enable = true; # Intel thermal control
     fstrim.enable = true; # Weekly TRIM for the SSD
-    journald.extraConfig = ''
-      SystemMaxUse=500M
-      MaxRetentionSec=1month
-    '';
+    journald.settings.Journal = {
+      SystemMaxUse = "500M";
+      MaxRetentionSec = "1month";
+    };
   };
   zramSwap = {
     enable = true;

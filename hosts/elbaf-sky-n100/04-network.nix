@@ -18,6 +18,17 @@
     else envSsid;
   # Optional: the Wi-Fi at the place with fast internet, for phase 2. Set N100_WIFI_SSID_SETUP in .envrc.local.
   setupSsid = builtins.getEnv "N100_WIFI_SSID_SETUP";
+
+  # The script is plain bash in its own file. writeShellApplication runs ShellCheck on it at build time.
+  iwdKnownNetworks = pkgs.writeShellApplication {
+    name = "iwd-known-networks";
+    runtimeInputs = [pkgs.coreutils];
+    bashOptions = ["nounset" "pipefail"];
+    text = builtins.readFile ./scripts/iwd-known-networks;
+  };
+  networkArgs =
+    [wifiSsid "psk_home"]
+    ++ lib.optionals (setupSsid != "") [setupSsid "psk_setup"];
 in {
   warnings = lib.optional (wifiSsid == "CHANGE_ME") "elbaf-sky-n100: set N100_WIFI_SSID in .envrc.local and use an impure eval.";
 
@@ -36,8 +47,7 @@ in {
 
   environment.systemPackages = [pkgs.impala];
 
-  # Write the Wi-Fi networks from the agenix secret as iwd known networks.
-  # iwd names the file <SSID>.psk. An SSID with other characters than [A-Za-z0-9 _-] uses =<hex>.psk.
+  # Write the Wi-Fi networks from the agenix secret as iwd known networks (scripts/iwd-known-networks).
   systemd.services.iwd-known-networks = {
     description = "Write the iwd known networks from secrets/n100-wifi.age";
     before = ["iwd.service"];
@@ -49,26 +59,8 @@ in {
       RemainAfterExit = true;
       UMask = "0077";
     };
-    script = ''
-      secret=${config.age.secrets.n100-wifi.path}
-      write_network() {
-        local ssid="$1" key="$2" pass name
-        pass="$(sed -n "s/^$key=//p" "$secret" | head -n 1)"
-        if [ -z "$pass" ]; then
-          echo "No $key in $secret" >&2
-          return 0
-        fi
-        if printf '%s' "$ssid" | grep -q '^[A-Za-z0-9 _-]*$'; then
-          name="$ssid"
-        else
-          name="=$(printf '%s' "$ssid" | od -An -tx1 | tr -d ' \n')"
-        fi
-        mkdir -p /var/lib/iwd
-        printf '[Security]\nPassphrase=%s\n' "$pass" > "/var/lib/iwd/$name.psk"
-      }
-      write_network ${lib.escapeShellArg wifiSsid} psk_home
-      ${lib.optionalString (setupSsid != "") "write_network ${lib.escapeShellArg setupSsid} psk_setup"}
-    '';
+    # script runs in bash, so escapeShellArgs is safe. ExecStart would expand % and $ in an SSID.
+    script = lib.escapeShellArgs (["${iwdKnownNetworks}/bin/iwd-known-networks" config.age.secrets.n100-wifi.path] ++ networkArgs);
   };
 
   # Set a DHCP reservation on the router, so the IP address does not change.

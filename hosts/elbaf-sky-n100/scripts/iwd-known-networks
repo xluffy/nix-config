@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# iwd-known-networks - Write the iwd known networks from the agenix Wi-Fi secret.
+#
+# Usage:  iwd-known-networks <secret_file> <ssid> <key> [<ssid> <key> ...]
+#         The secret has one <key>=<password> line for each network.
+#
+# Dependencies: od, tr
+# Side effects: writes /var/lib/iwd/<ssid>.psk or /var/lib/iwd/=<hex>.psk (mode 0600)
+
+set -uo pipefail
+
+readonly IWD_DIR="/var/lib/iwd"
+readonly PLAIN_SSID_PATTERN='^[A-Za-z0-9 _-]+$'
+
+_log() {
+  printf '[LOG] %s\n' "$*"
+}
+
+_warn() {
+  printf '[WARN] %s\n' "$*" >&2
+}
+
+_die() {
+  printf '[ERROR] %s\n' "$*" >&2
+  exit 1
+}
+
+read_secret() {
+  local secret_file="$1" key="$2" line
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    if [[ "${line}" == "${key}="* ]]; then
+      printf '%s' "${line#"${key}="}"
+      return 0
+    fi
+  done < "${secret_file}"
+  return 1
+}
+
+iwd_file_name() {
+  local ssid="$1" hex
+  if [[ "${ssid}" =~ ${PLAIN_SSID_PATTERN} ]]; then
+    printf '%s.psk' "${ssid}"
+    return 0
+  fi
+  hex="$(printf '%s' "${ssid}" | od -An -tx1 | tr -d ' \n')" || return
+  printf '=%s.psk' "${hex}"
+}
+
+write_network() {
+  local secret_file="$1" ssid="$2" key="$3" pass name
+  if ! pass="$(read_secret "${secret_file}" "${key}")"; then
+    _warn "No ${key} in ${secret_file}. Skip ${ssid}."
+    return 0
+  fi
+  name="$(iwd_file_name "${ssid}")" || return
+  printf '[Security]\nPassphrase=%s\n' "${pass}" > "${IWD_DIR}/${name}" || return
+  _log "Wrote ${IWD_DIR}/${name}"
+}
+
+main() {
+  local secret_file="${1:-}"
+  [[ -r "${secret_file}" ]] || _die "Cannot read the secret: ${secret_file}"
+  shift
+  (( $# > 0 && $# % 2 == 0 )) || _die "Usage: iwd-known-networks <secret_file> <ssid> <key> [<ssid> <key> ...]"
+
+  umask 077
+  mkdir -p "${IWD_DIR}" || _die "Cannot create ${IWD_DIR}"
+
+  while (( $# > 0 )); do
+    [[ -n "$1" ]] || _die "Empty SSID for ${2}"
+    write_network "${secret_file}" "$1" "$2" || _die "Cannot write the network ${1}"
+    shift 2
+  done
+}
+
+main "$@"

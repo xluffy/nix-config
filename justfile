@@ -152,6 +152,32 @@ n100-install ip:
   printf '\n%s\n' "Done. Commit ${HW_FILE}, then remove the USB stick."
   printf '%s\n' "Phase 2: on a fast network, run 'just n100-deploy elbaf-sky-n100.local'."
 
+# Edit my own AdGuard Home rules (secrets/n100-adguard-user-rules.age). They are a secret, not plain text in git.
+# Weekly: read the query log in the web UI, add rules here, then run `just n100-deploy elbaf-sky-n100.local`.
+n100-rules:
+  cd secrets && agenix -e n100-adguard-user-rules.age -i "${HOME}/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key"
+
+# Set the password of the AdGuard Home web UI (user admin). The recipe asks for the password and writes
+# its bcrypt hash to secrets/n100-adguard-password.age. agenix reads the hash from the pipe, so you copy nothing.
+# Then run `just n100-deploy elbaf-sky-n100.local`.
+n100-password:
+  #!/usr/bin/env bash
+  set -uo pipefail
+  read -r -s -p "New web UI password: " password; printf '\n'
+  read -r -s -p "Type it again: " again; printf '\n'
+  if [[ -z "${password}" || "${password}" != "${again}" ]]; then
+    printf '%s\n' "The passwords are empty or not the same." >&2
+    exit 1
+  fi
+  hash="$(nix shell nixpkgs#apacheHttpd -c htpasswd -nbBC 10 "" "${password}" | tr -d ':\n')" || exit
+  if [[ ! "${hash}" =~ ^\$2[aby]\$[0-9]{2}\$.{53}$ ]]; then
+    printf '%s\n' "htpasswd did not make a bcrypt hash." >&2
+    exit 1
+  fi
+  cd secrets || exit
+  printf '%s' "${hash}" | agenix -e n100-adguard-password.age -i "${HOME}/.config/nix-config/elbaf-sky-n100/extra-files/etc/ssh/ssh_host_ed25519_key"
+  printf '%s\n' "Done. Run 'just n100-deploy elbaf-sky-n100.local'."
+
 # Phase 2: apply the full NixOS configuration to the N100. The N100 builds the system.
 # Use the IP address or elbaf-sky-n100.local (mDNS).
 # N100_WIFI_SSID and the addresses (hosts/elbaf-sky-n100/addresses.nix) come from .envrc.local.

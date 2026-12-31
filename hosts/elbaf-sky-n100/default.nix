@@ -15,13 +15,15 @@
 #   06-system.nix                  time zone, locale, Nix settings, and packages (phase 2)
 #   07-hardening.nix               kernel, SSH, sudo, firewall, and system tweaks (phase 2)
 #   08-tailscale.nix               Tailscale VPN (phase 2)
+#   10-dns.nix                     AdGuard Home with DoH to Quad9, and the web UI on the tailnet (phase 2, docs/006-dns-adblock-research.md)
 #
-# Later: 10-dns.nix for AdGuard Home and Unbound (docs/006-dns-adblock-research.md).
+# addresses.nix has the LAN IP and the Tailscale IP. 07-hardening.nix and 10-dns.nix use them.
 {
   imports = [
     ./base.nix
     ./06-system.nix
     ./07-hardening.nix
     ./08-tailscale.nix
+    ./10-dns.nix
   ];
 }

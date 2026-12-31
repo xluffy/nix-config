@@ -38,7 +38,7 @@ in {
     hostName = "elbaf-sky-n100";
     useDHCP = false;
     useNetworkd = true;
-    # Public DNS servers. Change to 127.0.0.1 when the DNS services run on this host.
+    # Public DNS servers for phase 1. Phase 2 (10-dns.nix) uses AdGuard Home on 127.0.0.1 first.
     nameservers = ["9.9.9.9" "1.1.1.1"];
     # iwd only connects. systemd-networkd does DHCP (EnableNetworkConfiguration is off by default).
     wireless.iwd.enable = true;

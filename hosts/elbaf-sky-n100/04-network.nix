@@ -17,7 +17,12 @@
     then "CHANGE_ME"
     else envSsid;
   # Optional: the Wi-Fi at the place with fast internet, for phase 2. Set N100_WIFI_SSID_SETUP in .envrc.local.
-  setupSsid = builtins.getEnv "N100_WIFI_SSID_SETUP";
+  # If it is empty, use N100_WIFI_SSID.
+  envSetupSsid = builtins.getEnv "N100_WIFI_SSID_SETUP";
+  setupSsid =
+    if envSetupSsid == ""
+    then envSsid
+    else envSetupSsid;
 
   # The script is plain bash in its own file. writeShellApplication runs ShellCheck on it at build time.
   iwdKnownNetworks = pkgs.writeShellApplication {
@@ -28,7 +33,8 @@
   };
   networkArgs =
     [wifiSsid "psk_home"]
-    ++ lib.optionals (setupSsid != "") [setupSsid "psk_setup"];
+    # Do not write the same SSID two times. psk_setup would replace psk_home.
+    ++ lib.optionals (setupSsid != "" && setupSsid != wifiSsid) [setupSsid "psk_setup"];
 in {
   warnings = lib.optional (wifiSsid == "CHANGE_ME") "elbaf-sky-n100: set N100_WIFI_SSID in .envrc.local and use an impure eval.";
 

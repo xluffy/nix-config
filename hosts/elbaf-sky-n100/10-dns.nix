@@ -71,6 +71,24 @@ in {
           name = "AdGuard DNS filter";
           url = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt";
         }
+        {
+          id = 2;
+          enabled = true;
+          name = "ftpihole: smartphone ads and tracking";
+          url = "https://raw.githubusercontent.com/ftpmorph/ftpihole/master/blocklists/smartphone-ads-tracking.txt";
+        }
+        {
+          id = 3;
+          enabled = true;
+          name = "ftpihole: Huawei trackers";
+          url = "https://raw.githubusercontent.com/ftpmorph/ftpihole/master/blocklists/huawei-trackers.txt";
+        }
+        {
+          id = 4;
+          enabled = true;
+          name = "ftpihole: Xiaomi ads and tracking";
+          url = "https://raw.githubusercontent.com/ftpmorph/ftpihole/master/blocklists/xiaomi-ads-tracking.txt";
+        }
       ];
       # preStart replaces this list with the rules from the secret n100-adguard-user-rules.
       user_rules = [];

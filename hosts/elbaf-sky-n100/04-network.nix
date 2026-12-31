@@ -38,6 +38,8 @@ in {
     hostName = "elbaf-sky-n100";
     useDHCP = false;
     useNetworkd = true;
+    # IPv4 only on the LAN. This sets the net.ipv6.conf.*.disable_ipv6 sysctls to 1.
+    enableIPv6 = false;
     # Public DNS servers for phase 1. Phase 2 (10-dns.nix) uses AdGuard Home on 127.0.0.1 first.
     nameservers = ["9.9.9.9" "1.1.1.1"];
     # iwd only connects. systemd-networkd does DHCP (EnableNetworkConfiguration is off by default).
@@ -69,13 +71,12 @@ in {
   systemd.network.networks."10-wlan" = {
     matchConfig.Name = "wl*";
     networkConfig = {
-      DHCP = "yes";
-      IPv6AcceptRA = true;
+      DHCP = "ipv4";
+      IPv6AcceptRA = false;
+      LinkLocalAddressing = "no";
     };
     # Ignore the DNS servers from the router. The host uses networking.nameservers.
     dhcpV4Config.UseDNS = false;
-    dhcpV6Config.UseDNS = false;
-    ipv6AcceptRAConfig.UseDNS = false;
     linkConfig.RequiredForOnline = "routable";
   };
 

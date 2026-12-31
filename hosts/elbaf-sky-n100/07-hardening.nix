@@ -125,6 +125,8 @@ in {
   # Compatible technology is found in Apple MacOS X (branded "Bonjour" and sometimes "Zeroconf", help connect via hostname.local
   services.avahi = {
     settings.server.allow-interfaces = ["wlan0"];
+    # 04-network.nix turns off IPv6.
+    ipv6 = false;
     openFirewall = lib.mkForce false;
   };
 
@@ -136,7 +138,6 @@ in {
     extraCommands = ''
       iptables -A nixos-fw -p tcp -s ${lanSubnet} --dport 22 -j nixos-fw-accept
       iptables -A nixos-fw -i wlan0 -p udp -s ${lanSubnet} --dport 5353 -j nixos-fw-accept
-      ip6tables -A nixos-fw -i wlan0 -p udp -s fe80::/10 --dport 5353 -j nixos-fw-accept
     '';
   };
 

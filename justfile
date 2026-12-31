@@ -154,15 +154,18 @@ n100-install ip:
 
 # Phase 2: apply the full NixOS configuration to the N100. The N100 builds the system.
 # Use the IP address or elbaf-sky-n100.local (mDNS).
-# N100_WIFI_SSID comes from .envrc.local. --impure lets the eval read it.
+# N100_WIFI_SSID and the addresses (hosts/elbaf-sky-n100/addresses.nix) come from .envrc.local.
+# --impure lets the eval read them. A missing address can lock SSH out, so the recipe stops first.
 n100-deploy ip:
   #!/usr/bin/env bash
   set -uo pipefail
   readonly TARGET="root@{{ip}}"
-  if [[ -z "${N100_WIFI_SSID:-}" ]]; then
-    printf '%s\n' "Set N100_WIFI_SSID in .envrc.local first." >&2
-    exit 1
-  fi
+  for var in N100_WIFI_SSID N100_LAN_IP N100_LAN_SUBNET N100_TAILSCALE_IP; do
+    if [[ -z "${!var:-}" ]]; then
+      printf '%s\n' "Set ${var} in .envrc.local first." >&2
+      exit 1
+    fi
+  done
   # Measure the time of the deploy. SECONDS is a bash built-in.
   SECONDS=0
   printf '%s\n' "Start: $(date '+%H:%M:%S')"

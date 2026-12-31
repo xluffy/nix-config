@@ -1,7 +1,9 @@
 # Step 7 (phase 2): OS hardening and tweaks for a server on the home LAN.
 # Threat model: other devices on the LAN, and services that a bug can take over.
 # Physical access to the box is out of scope.
-{lib, ...}: {
+{lib, ...}: let
+  inherit (import ./addresses.nix) lanIp lanSubnet tailscaleIp;
+in {
   boot = {
     loader.systemd-boot.editor = false; # No kernel command line changes at the boot menu (init=/bin/sh).
     tmp.cleanOnBoot = true;
@@ -93,7 +95,19 @@
   hardware.bluetooth.enable = false;
 
   # base.nix enables SSH with keys only. These settings add more limits.
+  # Phase 2: SSH listens only on the LAN IP and the Tailscale IP. The firewall accepts only the LAN and tailscale0.
   services.openssh = {
+    openFirewall = lib.mkForce false;
+    listenAddresses = [
+      {
+        addr = lanIp;
+        port = 22;
+      }
+      {
+        addr = tailscaleIp;
+        port = 22;
+      }
+    ];
     settings = {
       MaxAuthTries = 3;
       LoginGraceTime = 30;
@@ -106,10 +120,24 @@
     };
   };
 
+  # mDNS only on the Wi-Fi. base.nix opens port 5353 for all sources. Phase 2 accepts only the LAN.
+  # Avahi is service discovery on a local network via the mDNS/DNS-SD protocol.
+  # Compatible technology is found in Apple MacOS X (branded "Bonjour" and sometimes "Zeroconf", help connect via hostname.local
+  services.avahi = {
+    settings.server.allow-interfaces = ["wlan0"];
+    openFirewall = lib.mkForce false;
+  };
+
   networking.firewall = {
     enable = true;
     allowPing = true;
     logRefusedConnections = false;
+    interfaces.tailscale0.allowedTCPPorts = [22];
+    extraCommands = ''
+      iptables -A nixos-fw -p tcp -s ${lanSubnet} --dport 22 -j nixos-fw-accept
+      iptables -A nixos-fw -i wlan0 -p udp -s ${lanSubnet} --dport 5353 -j nixos-fw-accept
+      ip6tables -A nixos-fw -i wlan0 -p udp -s fe80::/10 --dport 5353 -j nixos-fw-accept
+    '';
   };
 
   # Only wheel can use the Nix daemon.

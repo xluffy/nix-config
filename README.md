@@ -70,7 +70,7 @@ See the [fork release guide](https://github.com/xluffy/flux-markdown/blob/master
 | Doc | Topic |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Full architecture, directory layout, conventions |
-| [docs/006-dns-adblock-research.md](docs/006-dns-adblock-research.md) | DNS ad blocker research for the Mac mini |
+| [docs/006-dns-adblock-research.md](docs/006-dns-adblock-research.md) | DNS ad blocker on the N100: AdGuard Home with DoH to Quad9 |
 | [docs/007-guide-macos.md](docs/007-guide-macos.md) | macOS-specific setup |
 | [docs/008-guide-ubuntu.md](docs/008-guide-ubuntu.md) | Ubuntu/NixOS setup |
 | [docs/009-guide-nixos.md](docs/009-guide-nixos.md) | NixOS-specific notes |

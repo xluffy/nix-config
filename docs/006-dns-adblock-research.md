@@ -1,226 +1,250 @@
 ---
-title: "DNS Ad Blocker on a Linux Host"
-date: 2026-12-21
+title: "DNS Ad Blocker on the N100"
+date: 2026-12-30
 tags:
   - dns
   - ad-blocker
   - adguard-home
-  - routedns
   - doh
-  - dot
-  - linux
+  - quad9
+  - tailscale
   - nixos
   - n100
-  - research
-status: research
 ---
 
-# DNS Ad Blocker on a Linux Host
+# DNS Ad Blocker on the N100
 
-This document records the research to host a DNS server with an ad blocker on a separate Linux host on the home LAN.
+This document describes the DNS server with an ad blocker on the N100 Mini PC. The N100 serves DNS to all devices on the home LAN.
 
-## Goals
+- Machine: Shenzhen Jumper N100 Mini PC, Intel Alder Lake-N N100.
+- Host name: `elbaf-sky-n100`.
+- System: NixOS on `x86_64-linux`. The install procedure is in [017-guide-n100-nixos.md](017-guide-n100-nixos.md).
+- Network: Wi-Fi with iwd. The router gives the N100 a fixed IP address with a DHCP reservation.
 
-- Block ads and trackers for all devices on the home Wi-Fi, similar to NextDNS.
-- Serve DNS over HTTPS (DoH) and DNS over TLS (DoT) to clients.
-- Force all devices on the Wi-Fi to use this DNS server.
-- Serve only the home LAN. The DNS server is not open to the internet.
-- Show statistics in a web UI on the LAN.
+## 1. Goals
 
-## Constraints
+- **Block ads and trackers** for all devices on the home Wi-Fi, similar to NextDNS.
+- Serve plain DNS to the LAN.
+- **Encrypt all queries that leave the N100. The ISP cannot read the domains.**
+- Give this DNS server to all devices with DHCP. A device can still set a different DNS server.
+- Listen only on the LAN IP address, the Tailscale IP address, or `127.0.0.1`. No device on the internet can connect to the N100.
+- Show the web UI only on the tailnet.
 
-- The solution does not have to be one all-in-one tool.
-- The solution can combine many separate parts, if each part does its job well.
-  For example: one part blocks ads, one part serves DoH and DoT, and one part resolves recursively.
+## 2. Solution
 
-## Host
+The solution has two parts. Both parts run as NixOS services on the N100. There is no Docker.
 
-- Machine: Shenzhen Jumper N100 Mini PC, Intel Alder Lake-N N100, 12 V 3 A power.
-- Current host name in this repo: `elbaf-sky-n100` (Home Manager only).
-- System: `x86_64-linux` (amd64).
-- OS: NixOS. Install the NixOS system again on the box.
-- The DNS software runs directly on the host as NixOS services. No Docker.
-- The host has a static IP address on the home LAN.
+| Part         | NixOS module           | Function                                                                                                    |
+| ------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| AdGuard Home | `services.adguardhome` | The DNS server for the LAN. It blocks ads, sends the other queries to Quad9 with DoH, and shows the web UI. |
+| Tailscale    | `services.tailscale`   | The only path to the web UI. `tailscale serve` sends the tailnet requests to the web UI.                    |
 
-### Why NixOS
+Other NixOS modules help these parts:
 
-- The OS and the DNS configuration are both code in this repo.
-- nixpkgs has NixOS modules for each part:
-  - `services.adguardhome`: AdGuard Home. With `mutableSettings = false`, Nix owns `AdGuardHome.yaml`.
-  - `services.unbound`: the recursive resolver.
-  - `security.acme`: Let's Encrypt certificates with the DNS-01 challenge (`lego`).
-  - `networking.firewall`: open ports only on the LAN interface.
-- agenix already exists in this repo. It can keep the Cloudflare API token.
-- A rollback to the previous system generation is one command.
-- Ubuntu with Home Manager cannot manage system services, `/etc`, or the firewall.
+| Module                 | Function                                               |
+| ---------------------- | ------------------------------------------------------ |
+| `age.secrets` (agenix) | Keeps the password hash of the web UI and your rules.  |
+| `networking.firewall`  | Accepts connections only from the LAN and the tailnet. |
 
-## Candidates
+The configuration is in `hosts/elbaf-sky-n100/10-dns.nix`.
 
-Data from nixpkgs `nixos-unstable` and GitHub on 2026-12-21.
+### 2.1 Plain DNS on the LAN
 
-| Option | Version | `x86_64-linux` in nixpkgs | Serves DoH, DoT, DoQ | Web UI | License |
-|---|---|---|---|---|---|
-| AdGuard Home | 1.0.2 | Yes (`adguardhome`) | DoH, DoT, DoQ, DNSCrypt | Yes | GPL-3.0 |
-| Blocky | 0.38.0 | Yes (`blocky`) | DoH, DoT | No (Prometheus and Grafana) | Apache-2.0 |
-| RouteDNS | 1.1.12 (nixpkgs: 1.0.8) | Yes (`routedns`) | DoH, DoT, DoQ, DTLS, ODoH | No (Prometheus metrics) | BSD-3-Clause |
-| DNSCrypt doh-server | 0.11.2 (nixpkgs: 0.11.1) | Yes (`doh-proxy-rust`) | DoH and ODoH only | No | MIT |
-| Unbound (resolver only) | 1.26.2 | Yes (`unbound`) | DoT | No | BSD-3-Clause |
+Plain DNS is enough on the LAN:
 
-### Notes on each candidate
+- LAN traffic does not go through the ISP. The ISP sees only the traffic that leaves the router.
+- WPA2 or WPA3 encrypts the Wi-Fi link between each client and the AP.
+- Only a device on the LAN can read the plain DNS queries. You control these devices.
+- DoT or DoH on the LAN needs a domain, a public certificate, and ACME. These parts add work and give little protection on a home LAN.
 
-- **AdGuard Home:**
-  - One Go binary.
-  - Has filter lists, settings for each client, a query log, safe search, and a block for each service.
-  - Makes `.mobileconfig` profiles for Apple devices.
-- **Blocky:**
-  - Uses one YAML file, which fits a Nix workflow.
-  - Has no web UI. Statistics need Prometheus and Grafana.
-- **RouteDNS:**
-  - One Go binary. One TOML file, which fits a Nix workflow.
-  - Uses a pipeline: listeners, then routers and modifiers, then resolvers.
-  - Serves and forwards plain DNS, DoT, DoH, DoQ, DTLS, and ODoH.
-  - Has blocklists in domain, regex, hosts, and wildcard formats. It refreshes the lists from HTTP or file sources.
-  - Has a cache, DNSSEC validation, routing by client IP, and rate limits.
-  - Publishes Docker images for amd64, arm64, and armv7.
-  - Has no web UI and no query log UI.
-- **DNSCrypt doh-server (`doh-proxy`):**
-  - One Rust binary. It is in production use since 2018.
-  - Serves only DoH and ODoH. It does not serve DoT or DoQ.
-  - Does not resolve and does not block. It sends queries to a DNS server behind it.
-  - RouteDNS already serves DoH, so the two tools overlap.
-- **Unbound:**
-  - A recursive resolver. It does not need a public upstream resolver.
-  - Validates DNSSEC.
+The risk that we accept: a hacked device on the LAN can read or change the DNS queries of other devices.
 
-## Setups with Many Parts
+### 2.2 DoH to the Upstream
 
-Each setup has three layers: an encrypted front end, a blocker, and a resolver.
+All queries that leave the N100 go to Quad9 with DoH (`https://dns.quad9.net/dns-query`).
 
-| Setup | Front end (DoH, DoT, DoQ) | Blocker | Resolver | Web UI |
-|---|---|---|---|---|
-| A | AdGuard Home | AdGuard Home | Unbound or a public DoH resolver | Yes |
-| B | RouteDNS | RouteDNS | Unbound or a public DoH resolver | No |
-| C | RouteDNS | Blocky | Unbound | No (Grafana) |
-| D | doh-server (DoH) and RouteDNS (DoT, DoQ) | Blocky or RouteDNS | Unbound | No |
+**The advantage of DoH: it looks like normal HTTPS traffic. Thus the ISP cannot easily see it or block it.**
 
-Notes:
+- The N100 is only a DoH client. It checks the certificate of Quad9. It needs no certificate of its own.
+- AdGuard Home uses plain DNS only one time, to find the IP address of `dns.quad9.net` (`bootstrap_dns`).
+- There is no plain DNS fallback. If Quad9 does not answer, the query fails.
+- The N100 also uses AdGuard Home for its own queries (`127.0.0.1`). If AdGuard Home stops, the N100 uses `9.9.9.9` with plain DNS. Then you can still deploy a fix.
 
-- Setup A is the only setup with a web UI, a query log for each client, and Apple `.mobileconfig` profiles.
-- Setup B has the fewest parts. All configuration is in one TOML file.
-- Setup D adds doh-server only for DoH. RouteDNS already serves DoH, so doh-server adds a part with no new function.
+The ISP can still see the IP addresses that the clients connect to. It can also see the domain in the TLS SNI of most HTTPS connections. Only a VPN hides all of this.
 
-## Decision
+### 2.3 Quad9 and Cloudflare
 
-Status: accepted.
+Quad9 now sees the queries, not the ISP. This table compares the logging policies of Quad9 and Cloudflare `1.1.1.1`:
 
-- Host: the N100 Mini PC with NixOS.
-- Install: NixOS services directly on the host. No Docker.
-- Domain: `dns.taoquangne.com`. Cloudflare hosts the `taoquangne.com` zone.
-- Setup A: AdGuard Home with Unbound.
+|                        | Quad9 (`9.9.9.9`)                               | Cloudflare (`1.1.1.1`)        |
+| ---------------------- | ----------------------------------------------- | ----------------------------- |
+| Owner                  | A non-profit foundation                         | A company                     |
+| Country                | Switzerland (Swiss law and GDPR)                | United States                 |
+| Client IP address      | Never kept                                      | Not written to disk           |
+| Query logs             | Only totals for each domain, with no IP address | Deleted after 25 hours        |
+| Audit                  | No public audit                                 | A yearly audit by KPMG        |
+| Blocks malware domains | Yes                                             | No (`1.1.1.2` blocks malware) |
 
-Setup A matches the goals best:
+Both policies come from the websites of Quad9 and Cloudflare. Read them again before you trust them.
 
-1. It is the self-hosted tool that is most similar to NextDNS.
-2. It serves DoH, DoT, and DoQ with no extra proxy.
-3. It has a web UI with statistics for each client.
-4. It makes Apple configuration profiles for DoH and DoT.
+### 2.4 Weekly Review of the Query Log
 
-Upstream resolvers:
+AdGuard Home keeps each query in the query log for 14 days. The dashboard shows the totals of the last 7 days.
 
-- Default: Quad9 or Cloudflare over DoH.
-- Option: a local Unbound for full recursion.
+1. Open the web UI on the tailnet.
+2. Read the query log and the top domains.
+3. Run `just n100-rules`, and add your block and allow rules.
+4. Run `just n100-deploy elbaf-sky-n100.local`.
 
-## How to Force Clients to Use the DNS Server
+Your rules are in the secret `secrets/n100-adguard-user-rules.age`, because some rules show the sites that you visit. At each start, AdGuard Home loads each line into its user rules. A line that starts with `!` is a comment.
 
-The DNS host cannot do this alone. The router must enforce the rules.
+## 3. How Clients Get the DNS Server
 
-### Network devices
+The ISP router gives each client the address of the DNS server with DHCP. The TP-Link AP only bridges the Wi-Fi to the LAN.
 
-- Router: the ISP router.
-- Wi-Fi: a TP-Link access point (AP).
-- The TP-Link AP in AP mode does not route traffic. It cannot redirect DNS or block ports.
+<!--
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AP as TP-Link AP
+    participant R as ISP router
+    participant N as N100
 
-### Limits of the ISP router
+    C->>AP: Join the Wi-Fi
+    C->>R: DHCP request (through the AP)
+    R--&gt;>C: IP address, gateway, and DNS server = the LAN IP of the N100
+    C->>N: DNS query (through the AP)
+    N->>R: AdGuard Home sends the query to Quad9 with DoH
+    R--&gt;>N: Answer from Quad9
+    N--&gt;>C: Answer
+```
+-->
 
-Most ISP routers do not support these rules:
+![The client gets the DNS server from the ISP router with DHCP](images/006-dns-dhcp-flow.png)
 
-- A NAT rule that redirects port 53.
-- A firewall rule that blocks outbound port 853.
+If the ISP router cannot change the DNS server in its DHCP settings, the DHCP server of AdGuard Home gives the DNS server.
 
-If the ISP router does not support them, use these steps:
+## 4. Query Flow
 
-1. Set the DNS server in the DHCP settings of the ISP router to the N100.
-2. If the ISP router locks the DHCP DNS setting, disable DHCP on the ISP router. Use the DHCP server of AdGuard Home (`allowDHCP = true`).
-3. Block public DoH domains and the canary domains in AdGuard Home.
-4. Accept that a device with a manual DNS setting can bypass the filter.
+<!--
+```mermaid
+flowchart LR
+    client["Client<br/>phone, laptop, TV"]
+    ap["TP-Link AP<br/>Wi-Fi bridge"]
 
-### Full list of rules
+    subgraph n100["N100"]
+        subgraph agh["AdGuard Home"]
+            listen["Listener<br/>plain DNS 53"]
+            find["Find the client<br/>and its settings"]
+            filter["Check the filters,<br/>the user rules, and<br/>the blocked services"]
+            blocked["Answer 0.0.0.0"]
+            cache["Check the cache"]
+            cached["Cached answer"]
+            log[("Query log<br/>and statistics")]
+        end
+    end
 
-| Path | Action on the router or on AdGuard Home |
-|---|---|
-| DHCP | Set the DNS host as the only DNS server. Do not add a public secondary DNS server. |
-| Plain DNS (port 53) | Add a NAT rule that sends all outbound port 53 traffic to the DNS host. |
-| DoT and DoQ (port 853) | Block outbound port 853 on TCP and UDP. |
-| DoH (port 443) | Block public DoH domains in AdGuard Home. Block public resolver IP addresses on the router. |
-| Firefox | Return NXDOMAIN for `use-application-dns.net`. Firefox then disables its own DoH. |
-| iCloud Private Relay | Return NXDOMAIN for `mask.icloud.com` and `mask-h2.icloud.com`. |
-| VPN | Only router firewall rules or VLAN rules can stop a VPN. |
+    router["ISP router<br/>gateway"]
+    quad9["Quad9<br/>dns.quad9.net"]
 
-Note: Android "Private DNS" in automatic mode falls back to the DHCP DNS server when port 853 is blocked. In strict mode, DNS fails.
+    client --&gt;|Wi-Fi| ap
+    ap --&gt;|query| listen
+    listen --&gt; find
+    find --&gt; filter
+    filter --&gt;|blocked| blocked
+    filter --&gt;|allowed| cache
+    cache --&gt;|hit| cached
+    cache --&gt;|miss| router
+    router --&gt;|DoH 443| quad9
+    find -.-&gt; log
+```
+-->
 
-## Risks
+![The DNS query flow from the client through AdGuard Home to Quad9](images/006-dns-query-flow.png)
 
-### IPv6 DNS from the ISP router
+AdGuard Home sends each answer back to the client on the same protocol: `0.0.0.0`, the cached answer, or the answer from Quad9.
 
-- Many ISP routers send their own IPv6 DNS server in router advertisements (RDNSS).
-- Clients then use the ISP DNS over IPv6 and bypass AdGuard Home.
-- Disable IPv6 on the LAN side of the ISP router, or set the IPv6 DNS server to the N100.
+## 5. Security of the N100
 
-### Configuration file
+The N100 never accepts a connection from the internet. Each component listens only on a private address:
 
-- With `mutableSettings = false`, Nix writes `AdGuardHome.yaml` at each start.
-- The service drops changes from the web UI at the next restart.
-- Make all changes in this repo. Use the web UI only to read statistics and the query log.
+- The LAN IP address of the N100.
+- The Tailscale IP address of the N100.
+- `127.0.0.1`.
 
-### TLS certificate
+No component listens on `0.0.0.0` or on the public IPv6 address.
 
-- DoH and DoT use the domain `dns.taoquangne.com`.
-- Cloudflare hosts the zone (`boyd.ns.cloudflare.com`, `irma.ns.cloudflare.com`).
-- `security.acme` gets a Let's Encrypt certificate with the DNS-01 challenge and the `cloudflare` provider.
-- Make a Cloudflare API token with the `Zone:DNS:Edit` permission for `taoquangne.com` only. Keep it in agenix.
-- The DNS-01 challenge does not need an open port, so it works for a server on the LAN only.
-- Add an `A` record from `dns.taoquangne.com` to the LAN IP address of the N100. Set the Cloudflare proxy to off (DNS only).
-- AdGuard Home can also answer `dns.taoquangne.com` with a DNS rewrite to the LAN IP address.
-- Android "Private DNS" and Apple profiles need a hostname with a valid certificate.
+The addresses are not in git. Set `N100_LAN_IP`, `N100_LAN_SUBNET`, and `N100_TAILSCALE_IP` in `.envrc.local`. `hosts/elbaf-sky-n100/addresses.nix` reads them. `just n100-deploy` stops if one is not set.
 
-### Single point of failure
+<!--
+```mermaid
+flowchart LR
+    lan["LAN client<br/>LAN subnet"]
+    admin["Admin device<br/>on the tailnet"]
 
-When the DNS host stops, DNS stops for all devices. To decrease this risk:
+    subgraph n100["N100"]
+        dns["AdGuard Home DNS<br/>LAN IP:53"]
+        serve["tailscale serve<br/>Tailscale IP:443"]
+        ui["AdGuard Home web UI<br/>127.0.0.1:3000"]
+    end
 
-1. Set the BIOS to power on after a power failure.
-2. NixOS starts the DNS services with systemd at boot.
-3. Optional: run a second AdGuard Home on a second host. Use `adguardhome-sync` to copy the configuration.
+    lan --&gt;|DNS query| dns
+    admin --&gt;|HTTPS| serve
+    serve --&gt; ui
+```
+-->
 
-### Network
+![Only the LAN and the tailnet can reach the N100](images/006-dns-access.png)
 
-- The N100 has no Ethernet port. It uses Wi-Fi. Turn off Wi-Fi power saving.
-- The service is for the LAN only. Do not forward ports 53, 443, or 853 on the router.
+The LAN clients use the DNS server on the LAN IP address. The admin device uses only the web UI on the Tailscale IP address. The NixOS firewall drops all other connections.
 
-## Open Questions
+### 5.1 Listen Addresses
 
-1. Which model is the ISP router? Can it change the DHCP DNS server, disable DHCP, or disable IPv6 on the LAN?
-2. Does the N100 need a static IP address in NixOS, or is a DHCP reservation on the ISP router enough?
+| Component               | Address              | Port           | Clients                |
+| ----------------------- | -------------------- | -------------- | ---------------------- |
+| AdGuard Home: plain DNS | LAN IP               | 53/udp, 53/tcp | LAN                    |
+| AdGuard Home: plain DNS | `127.0.0.1`          | 53/udp, 53/tcp | The N100               |
+| AdGuard Home: web UI    | `127.0.0.1`          | 3000/tcp       | `tailscale serve` only |
+| `tailscale serve`       | Tailscale IP         | 443/tcp        | tailnet                |
+| SSH                     | LAN IP, Tailscale IP | 22/tcp         | LAN, tailnet           |
+| mDNS (Avahi)            | `wlan0`              | 5353/udp       | LAN                    |
 
-The install procedure is in [017-guide-n100-nixos.md](017-guide-n100-nixos.md). The repo adds `nixosConfigurations.elbaf-sky-n100`. Home Manager stays a separate configuration.
+Set the `net.ipv4.ip_nonlocal_bind` sysctl to `1`. Then AdGuard Home can listen on the LAN IP address before DHCP gives the address to the N100.
 
-## References
+### 5.2 Firewall
 
-- AdGuard Home: <https://github.com/AdguardTeam/AdGuardHome>
-- AdGuard Home encryption: <https://github.com/AdguardTeam/AdGuardHome/wiki/Encryption>
-- Blocky: <https://github.com/0xERR0R/blocky>
-- RouteDNS: <https://github.com/folbricht/routedns>
-- DNSCrypt doh-server: <https://github.com/DNSCrypt/doh-server>
-- Unbound: <https://github.com/NLnetLabs/unbound>
-- adguardhome-sync: <https://github.com/bakito/adguardhome-sync>
-- Firefox canary domain: <https://support.mozilla.org/kb/canary-domain-use-application-dnsnet>
-- iCloud Private Relay for networks: <https://developer.apple.com/support/prepare-your-network-for-icloud-private-relay>
+The firewall blocks all traffic first. Then it allows only the necessary traffic.
+
+- Drop all incoming connections on IPv4 and IPv6.
+- Do not open the Tailscale port 41641 (`openFirewall = false`). Tailscale connects out through NAT, or through the Tailscale relays (DERP).
+- Do not forward a port to the N100 on the ISP router.
+- Accept port 53 only from the LAN subnet.
+- Accept port 443 only from `tailscale0`.
+- Accept SSH only from the LAN subnet and from `tailscale0`.
+
+### 5.3 Web UI
+
+- The web UI listens only on `127.0.0.1:3000`. The LAN cannot reach it.
+- `tailscale serve` gives the web UI at `https://<tailscale host name>.<tailnet>.ts.net` with a Tailscale certificate. Do not use `tailscale funnel`, because it opens the service to the internet.
+- A Tailscale ACL lets only your user connect to port 443 of the N100.
+- The web UI also needs a user name and a password. agenix keeps the password hash.
+- Nix owns the configuration (`mutableSettings = false`). A change in the web UI does not stay after a restart.
+
+### 5.4 DNS Server
+
+- AdGuard Home answers only the clients in the LAN subnet and `127.0.0.1`. Thus the N100 is not an open resolver.
+- A rate limit stops one client from flooding the server.
+
+### 5.5 Secrets
+
+- agenix keeps the password hash of the web UI (`secrets/n100-adguard-password.age`) and your rules (`secrets/n100-adguard-user-rules.age`).
+- systemd gives the secrets to AdGuard Home at start. The secrets are not in the Nix store.
+
+### 5.6 Host
+
+`07-hardening.nix` already hardens the kernel, SSH, sudo, and the mount options. See [017-guide-n100-nixos.md](017-guide-n100-nixos.md).
+
+## 6. Open Questions
+
+1. Which model is the ISP router?
+2. Can the ISP router change the DHCP DNS server?
